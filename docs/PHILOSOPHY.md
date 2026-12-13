@@ -43,8 +43,9 @@ portable.
    and keep readable files.
 10. **Open source first.** HAS is released under the MIT license. It prefers
     open formats and works alongside them rather than replacing them: it
-    complements the open [AGENTS.md](https://agents.md) format and Agent
-    Skills. Development happens in public, contributions follow
+    complements the open [AGENTS.md](https://agents.md) format, which is
+    stewarded by the Agentic AI Foundation under the Linux Foundation, and
+    Agent Skills. Development happens in public, contributions follow
     [CONTRIBUTING.md](../CONTRIBUTING.md), and design decisions are written
     down in `docs/decisions`. There is no lock-in: your content stays yours.
 
@@ -81,7 +82,7 @@ any of them, and they are not responsible for its design.
 - **DAIR Institute** describes itself as an independent, community-rooted
   research institute that cuts through AI hype, centers the lived experience
   of the people most affected by AI, holds that AI is seldom the solution and
-  that its advance is not inevitable, and works toward alternative technology
+  that its advance should not be treated as inevitable, and works toward alternative technology
   futures. HAS borrows the stance that tools should serve the people who use
   them, and that adopting a capability is a choice.
 - **Ethics Guidelines for Trustworthy AI** (European Commission High-Level
