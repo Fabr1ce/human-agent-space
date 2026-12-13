@@ -96,6 +96,11 @@ Verify agent trust settings in each agent; HAS cannot inspect them.
 
 See [`docs/ADAPTERS.md`](docs/ADAPTERS.md) for supported formats and limitations.
 
+## Philosophy
+
+HAS is built around human-authored guidance, human control, and open source.
+Read [`docs/PHILOSOPHY.md`](docs/PHILOSOPHY.md) for the principles and limits.
+
 ## Contributing and running tests
 
 From the HAS source checkout, install dependencies and run the build, tests,
