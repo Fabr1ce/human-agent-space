@@ -48,7 +48,10 @@ export async function atomicWriteFile(
   }
 }
 
-export async function createFileIfAbsent(filePath: string, content: string): Promise<boolean> {
+export async function createFileIfAbsent(
+  filePath: string,
+  content: string | Uint8Array,
+): Promise<boolean> {
   const directory = path.dirname(filePath);
   await mkdir(directory, { recursive: true });
   const temporaryPath = path.join(directory, `.${path.basename(filePath)}.${randomUUID()}.tmp`);
@@ -57,7 +60,7 @@ export async function createFileIfAbsent(filePath: string, content: string): Pro
   try {
     handle = await open(temporaryPath, 'wx', 0o600);
     ownsTemporary = true;
-    await handle.writeFile(content, 'utf8');
+    await handle.writeFile(content);
     await handle.sync();
     await handle.close();
     handle = undefined;
