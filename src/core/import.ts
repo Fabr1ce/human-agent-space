@@ -1,7 +1,7 @@
 import { lstat, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import matter from 'gray-matter';
-import { createFileIfAbsent, listFiles } from './files.js';
+import { createFileIfAbsent, escapeCommentText, listFiles } from './files.js';
 import { fileExists } from './knowledge.js';
 import { logEvent } from './log.js';
 import { formatValidationErrors, validateDocument } from './validation.js';
@@ -359,11 +359,7 @@ function slugify(value: string): string {
 }
 
 function provenance(source: string, date: string): string {
-  const safe = source
-    .replaceAll(/[\u0000-\u001f\u007f]/g, (character) => encodeURIComponent(character))
-    .replaceAll('--', '%2D%2D')
-    .replaceAll('>', '%3E');
-  return `<!-- Imported by HAS from ${safe} on ${date} -->`;
+  return `<!-- Imported by HAS from ${escapeCommentText(source)} on ${date} -->`;
 }
 
 function toPosix(value: string): string {

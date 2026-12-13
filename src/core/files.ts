@@ -139,3 +139,11 @@ function isNotFound(error: unknown): boolean {
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {
   return error instanceof Error && 'code' in error;
 }
+
+/** Makes untrusted text safe to place inside an HTML comment. */
+export function escapeCommentText(value: string): string {
+  return value
+    .replaceAll(/[\u0000-\u001f\u007f]/g, (character) => encodeURIComponent(character))
+    .replaceAll('--', '%2D%2D')
+    .replaceAll('>', '%3E');
+}

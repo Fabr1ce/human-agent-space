@@ -32,7 +32,7 @@ options: `--dry-run` (never write), `--from <agent>` (`kiro`, `cursor`,
 - Files HAS generated are skipped, so sync output does not come back as input.
 - Symbolic links are skipped.
 - Skill files are copied byte for byte. HAS never runs scripts.
-- Each imported file starts with a comment naming its source and date.
+- Each imported rule and `SKILL.md` starts with a comment naming its source and date.
 
 Review imported rules before you sync. Their scope is wide (`globs` may be empty),
 and `author: imported` marks them as not written for HAS. Set `HAS_LOG=1` to
