@@ -22,29 +22,41 @@ jobs:
         with:
           ref: deps/weekly
           fetch-depth: 0
+          # A token with the "workflow" scope is needed when main changes workflow files.
+          token: ${{ secrets.DEPS_PUSH_TOKEN || github.token }}
       # yamllint enable rule:line-length
       - name: Bring deps/weekly up to date with main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git merge-base --is-ancestor origin/main HEAD; then
-            git merge --no-edit origin/main
+          if git diff --quiet origin/main HEAD; then
+            # Everything on deps/weekly is already in main (for example after a
+            # squash merge). Restart the bot-owned branch from main.
+            if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+              git reset --hard origin/main
+              git push --force-with-lease origin deps/weekly
+            fi
+          elif ! git merge-base --is-ancestor origin/main HEAD; then
+            if ! git merge --no-edit origin/main; then
+              git merge --abort
+              echo "::error::Merging main into deps/weekly conflicts. Resolve it by hand."
+              exit 1
+            fi
             git push origin deps/weekly
             # Pushes made with GITHUB_TOKEN do not start CI, so start it here.
             gh workflow run ci.yml --ref deps/weekly
           fi
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
       - name: Open the review PR when there is something to review
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          ahead=$(git rev-list --count origin/main..HEAD)
           open=$(gh pr list --head deps/weekly --base main --state open --json number --jq length)
-          if [ "$ahead" -eq 0 ]; then
-            echo "deps/weekly has no new commits."
+          if git diff --quiet origin/main HEAD; then
+            echo "deps/weekly has no changes to review."
           elif [ "$open" -gt 0 ]; then
             echo "A review PR is already open."
           else

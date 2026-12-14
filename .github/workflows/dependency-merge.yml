@@ -13,8 +13,7 @@ jobs:
     name: merge
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.actor.login == 'dependabot[bot]'
+      github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -31,7 +30,12 @@ jobs:
             echo "No pull request is linked to this run."
             exit 0
           fi
+          author=$(gh pr view "$PR_NUMBER" --json author --jq .author.login)
           base=$(gh pr view "$PR_NUMBER" --json baseRefName --jq .baseRefName)
+          if [ "$author" != "app/dependabot" ] && [ "$author" != "dependabot[bot]" ]; then
+            echo "PR #$PR_NUMBER is not from Dependabot. Leaving it alone."
+            exit 0
+          fi
           if [ "$base" != "deps/weekly" ]; then
             echo "PR #$PR_NUMBER targets $base, not deps/weekly. Leaving it alone."
             exit 0

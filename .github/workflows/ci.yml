@@ -30,8 +30,7 @@ jobs:
           cache: npm
       # yamllint enable rule:line-length
       - run: npm ci
-      - run: npm run build
-      - run: npm run smoke
       - run: npm run site:build
+      - run: npm run smoke
       - run: npm test
       - run: npm run test:coverage
