@@ -32,3 +32,11 @@ checks before opening a pull request.
 
 Pull requests run the same build, unit-test, and coverage checks in GitHub
 Actions.
+
+## Dependency updates
+
+Dependabot opens its PRs against the `deps/weekly` branch, not `main`. When CI
+(including `npm run smoke`, which runs the built CLI end to end) passes, a
+workflow squash-merges each one into `deps/weekly`. Every Monday another
+workflow keeps that branch current with `main` and opens a single PR to `main`
+for a maintainer to review. Nothing merges to `main` automatically.

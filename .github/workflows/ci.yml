@@ -4,6 +4,7 @@ name: CI
 on:  # yamllint disable-line rule:truthy
   pull_request:
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
   push:
     branches:
       - "**"
@@ -29,6 +30,8 @@ jobs:
           cache: npm
       # yamllint enable rule:line-length
       - run: npm ci
+      - run: npm run build
+      - run: npm run smoke
       - run: npm run site:build
       - run: npm test
       - run: npm run test:coverage
