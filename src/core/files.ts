@@ -48,7 +48,10 @@ export async function atomicWriteFile(
   }
 }
 
-export async function createFileIfAbsent(filePath: string, content: string): Promise<boolean> {
+export async function createFileIfAbsent(
+  filePath: string,
+  content: string | Uint8Array,
+): Promise<boolean> {
   const directory = path.dirname(filePath);
   await mkdir(directory, { recursive: true });
   const temporaryPath = path.join(directory, `.${path.basename(filePath)}.${randomUUID()}.tmp`);
@@ -57,7 +60,7 @@ export async function createFileIfAbsent(filePath: string, content: string): Pro
   try {
     handle = await open(temporaryPath, 'wx', 0o600);
     ownsTemporary = true;
-    await handle.writeFile(content, 'utf8');
+    await handle.writeFile(content);
     await handle.sync();
     await handle.close();
     handle = undefined;
@@ -135,4 +138,12 @@ function isNotFound(error: unknown): boolean {
 
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {
   return error instanceof Error && 'code' in error;
+}
+
+/** Makes untrusted text safe to place inside an HTML comment. */
+export function escapeCommentText(value: string): string {
+  return value
+    .replaceAll(/[\u0000-\u001f\u007f]/g, (character) => encodeURIComponent(character))
+    .replaceAll('--', '%2D%2D')
+    .replaceAll('>', '%3E');
 }
