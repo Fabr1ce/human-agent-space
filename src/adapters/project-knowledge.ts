@@ -1,7 +1,7 @@
 import { lstat, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import matter from 'gray-matter';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { escapeCommentText, listFiles } from '../core/files.js';
 import { listRules, listSkills } from '../core/knowledge.js';
 import type { WorkspaceRoots } from '../core/workspace.js';
