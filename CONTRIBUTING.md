@@ -32,3 +32,17 @@ checks before opening a pull request.
 
 Pull requests run the same build, unit-test, and coverage checks in GitHub
 Actions.
+
+## Dependency updates
+
+Dependabot opens its PRs against the `deps/weekly` branch, not `main`. When CI
+(including `npm run smoke`, which runs the built CLI end to end) passes, a
+workflow squash-merges each one into `deps/weekly`. Every Monday another
+workflow keeps that branch current with `main` and opens a single PR to `main`
+for a maintainer to review. Nothing merges to `main` automatically.
+
+Maintainer setup: allow GitHub Actions to create pull requests (repository
+Settings, Actions, General). If `main` changes workflow files, add a
+`DEPS_PUSH_TOKEN` secret (a token with the `workflow` scope), because the
+default token cannot push workflow changes. Dependabot security-update PRs
+always target `main` and are not part of this flow.
