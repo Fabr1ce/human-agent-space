@@ -27,6 +27,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "smoke": "node scripts/smoke.mjs",
     "site:build": "npm run build && node scripts/build-site.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

@@ -113,6 +113,18 @@ Verify agent trust settings in each agent; HAS cannot inspect them.
 
 See [`docs/ADAPTERS.md`](docs/ADAPTERS.md) for supported formats and limitations.
 
+## Import existing agent files
+
+Already have Kiro, Cursor, Claude Code or Copilot rules and skills? Preview them
+with `node "$HAS" import --workspace "$PWD"` and add `--yes` to copy them into
+`.has`. Import is opt-in, never overwrites, and never changes your source files.
+See [`docs/IMPORT.md`](docs/IMPORT.md).
+
+## Philosophy
+
+HAS is built around human-authored guidance, human control, and open source.
+Read [`docs/PHILOSOPHY.md`](docs/PHILOSOPHY.md) for the principles and limits.
+
 ## Contributing and running tests
 
 From the HAS source checkout, install dependencies and run the build, tests,
