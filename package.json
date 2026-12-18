@@ -41,7 +41,6 @@
     "minimatch": "^11.0.4"
   },
   "devDependencies": {
-    "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.15.30",
     "@vitest/coverage-v8": "^4.1.12",
     "marked": "^18.1.3",
