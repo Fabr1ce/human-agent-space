@@ -6,6 +6,7 @@ import { createFileIfAbsent, isDirectory } from './core/files.js';
 import { fileExists, listRules, listSkills, validateKnowledge } from './core/knowledge.js';
 import { loadConfigAt, loadWorkspace, resolveWorkspace, type Scope } from './core/workspace.js';
 import { adoptWorkspaceFile, syncWorkspace } from './sync/engine.js';
+import { createRule, createSkill, type ScaffoldResult } from './core/scaffold.js';
 import { importKnowledge, parseImportAgent, type ImportReport } from './core/import.js';
 import type { AdapterId } from './adapters/types.js';
 import { listAdapters } from './adapters/registry.js';
@@ -110,6 +111,27 @@ export function createProgram(): Command {
       }
     });
 
+  rules
+    .command('new <id>')
+    .description('Create a rule template in .has/rules (never overwrites)')
+    .requiredOption('--description <text>', 'one-line description of the rule')
+    .option('--glob <pattern...>', 'limit the rule to matching files')
+    .option('--global', 'create the rule in ~/.has')
+    .option('--workspace <path>', 'project root or explicit .has workspace path')
+    .option('--dry-run', 'show the file without writing it')
+    .option('--json', 'output machine-readable JSON')
+    .action(async (id: string, options: NewRuleCliOptions) => {
+      const roots = resolveWorkspace(process.cwd(), undefined, options.workspace);
+      const result = await createRule(roots, {
+        id,
+        description: options.description,
+        globs: options.glob,
+        global: options.global,
+        dryRun: options.dryRun,
+      });
+      printResult(result, options.json, formatScaffold);
+    });
+
   const skills = program.command('skills').description('Inspect canonical skills');
   skills
     .command('list')
@@ -162,6 +184,27 @@ export function createProgram(): Command {
       if (invalid.some((report) => report.kind === 'skill')) {
         process.exitCode = 1;
       }
+    });
+
+  skills
+    .command('new <name>')
+    .description('Create a skill template in .has/skills/<name> (never overwrites)')
+    .requiredOption('--description <text>', 'one-line description of the skill')
+    .option('--compatibility <agent...>', 'agents the skill supports (default: all built-in adapters)')
+    .option('--global', 'create the skill in ~/.has')
+    .option('--workspace <path>', 'project root or explicit .has workspace path')
+    .option('--dry-run', 'show the file without writing it')
+    .option('--json', 'output machine-readable JSON')
+    .action(async (name: string, options: NewSkillCliOptions) => {
+      const roots = resolveWorkspace(process.cwd(), undefined, options.workspace);
+      const result = await createSkill(roots, {
+        name,
+        description: options.description,
+        compatibility: options.compatibility,
+        global: options.global,
+        dryRun: options.dryRun,
+      });
+      printResult(result, options.json, formatScaffold);
     });
 
   program
@@ -273,6 +316,26 @@ function formatImportReport(report: ImportReport): string {
       ? `Preview only; ${pending} item(s) would be imported. Re-run with --yes to write.`
       : 'Nothing to import.';
   return [...lines, footer].join('\n');
+}
+
+interface NewCliOptions extends WorkspaceOptions {
+  description: string;
+  global?: boolean;
+  dryRun?: boolean;
+}
+
+interface NewRuleCliOptions extends NewCliOptions {
+  glob?: string[];
+}
+
+interface NewSkillCliOptions extends NewCliOptions {
+  compatibility?: string[];
+}
+
+function formatScaffold(result: ScaffoldResult): string {
+  return result.created
+    ? `Created ${result.kind} ${result.name} at ${result.path}`
+    : `Would create ${result.kind} ${result.name} at ${result.path}:\n\n${result.content}`;
 }
 
 interface InitOptions {
