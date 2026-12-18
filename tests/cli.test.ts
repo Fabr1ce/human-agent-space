@@ -244,3 +244,73 @@ describe('CLI', () => {
     expect(JSON.parse(output.mock.calls.at(-1)?.[0] as string).drift).toBe(false);
   });
 });
+
+describe('CLI import', () => {
+  async function seeded(): Promise<string> {
+    const root = await makeTemporaryDirectory();
+    await run(['init', '--workspace', root]);
+    await mkdir(path.join(root, '.kiro', 'steering'), { recursive: true });
+    await writeFile(path.join(root, '.kiro', 'steering', 'style.md'), '# Style\nUse tabs.\n');
+    await writeFile(path.join(root, 'AGENTS.md'), '# Agents\nRoot rule.\n');
+    return root;
+  }
+  const imported = (root: string): Promise<string> =>
+    readFile(path.join(root, '.has', 'rules', 'rule-style.md'), 'utf8');
+
+  it('init and sync never import existing agent files', async () => {
+    const root = await seeded();
+    await run(['sync', '--workspace', root]);
+    await run(['init', '--workspace', root]);
+    await expect(imported(root)).rejects.toThrow();
+    await expect(readFile(path.join(root, '.has', 'rules', 'rule-agents.md'), 'utf8')).rejects.toThrow();
+  });
+
+  it('previews by default, with --dry-run, and writes nothing', async () => {
+    const root = await seeded();
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    await run(['import', '--workspace', root]);
+    await run(['import', '--workspace', root, '--dry-run', '--yes']);
+    expect(String(output.mock.calls[0]?.[0])).toContain('Preview only');
+    await expect(imported(root)).rejects.toThrow();
+  });
+
+  it('writes with --yes and reports JSON', async () => {
+    const root = await seeded();
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    await run(['import', '--workspace', root, '--yes', '--json', '--from', 'kiro']);
+    const report = JSON.parse(String(output.mock.calls[0]?.[0])) as { written: boolean; items: unknown[] };
+    expect(report.written).toBe(true);
+    expect(report.items).toHaveLength(1);
+    expect(await imported(root)).toContain('Imported by HAS');
+    output.mockClear();
+    await run(['import', '--workspace', root, '--yes']);
+    expect(String(output.mock.calls[0]?.[0])).toContain('SKIPPED-EXISTS');
+  });
+
+  it('asks on a TTY and only writes on y', async () => {
+    const root = await seeded();
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const answers = ['n', 'y'];
+    vi.doMock('node:readline/promises', () => ({
+      createInterface: () => ({ question: async () => answers.shift() ?? 'n', close: () => undefined }),
+    }));
+    const tty = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
+    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true });
+    try {
+      await run(['import', '--workspace', root, '--from', 'kiro']);
+      await expect(imported(root)).rejects.toThrow();
+      await run(['import', '--workspace', root, '--from', 'kiro']);
+      expect(await imported(root)).toContain('Imported by HAS');
+    } finally {
+      vi.doUnmock('node:readline/promises');
+      if (tty) Object.defineProperty(process.stdin, 'isTTY', tty);
+      else delete (process.stdin as { isTTY?: boolean }).isTTY;
+    }
+  });
+
+  it('rejects --global with --workspace and unknown agents', async () => {
+    const root = await seeded();
+    await expect(run(['import', '--global', '--workspace', root])).rejects.toThrow('cannot be combined');
+    await expect(run(['import', '--workspace', root, '--from', 'vim'])).rejects.toThrow('Unknown agent');
+  });
+});

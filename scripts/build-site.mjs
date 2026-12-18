@@ -13,6 +13,16 @@ const pages = [
     destination: "docs/ADAPTERS.html",
     title: "Built-in Agent Adapters",
   },
+  {
+    source: "docs/IMPORT.md",
+    destination: "docs/IMPORT.html",
+    title: "Import Existing Agent Files",
+  },
+  {
+    source: "docs/PHILOSOPHY.md",
+    destination: "docs/PHILOSOPHY.html",
+    title: "Philosophy",
+  },
 ];
 const adapterStartMarker = "<!-- HAS:BEGIN-ADAPTERS -->";
 const adapterEndMarker = "<!-- HAS:END-ADAPTERS -->";

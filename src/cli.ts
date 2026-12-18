@@ -1,11 +1,12 @@
 import { Command } from 'commander';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { createFileIfAbsent, isDirectory } from './core/files.js';
 import { fileExists, listRules, listSkills, validateKnowledge } from './core/knowledge.js';
 import { loadConfigAt, loadWorkspace, resolveWorkspace, type Scope } from './core/workspace.js';
 import { adoptWorkspaceFile, syncWorkspace } from './sync/engine.js';
+import { importKnowledge, parseImportAgent, type ImportReport } from './core/import.js';
 import type { AdapterId } from './adapters/types.js';
 import { listAdapters } from './adapters/registry.js';
 
@@ -211,7 +212,67 @@ export function createProgram(): Command {
       }
     });
 
+  program
+    .command('import')
+    .description('Import existing agent rules and skills into .has (preview unless --yes)')
+    .option('--global', 'import user-level agent files into ~/.has')
+    .option('--workspace <path>', 'project root or explicit .has workspace path')
+    .option('--from <agent>', 'only import from: kiro, cursor, claude-code, copilot, or agents')
+    .option('--dry-run', 'preview only; never write')
+    .option('--yes', 'write the imported files without asking')
+    .option('--json', 'output machine-readable JSON')
+    .action(async (options: ImportOptions) => runImport(options));
+
   return program;
+}
+
+interface ImportOptions extends WorkspaceOptions {
+  global?: boolean;
+  from?: string;
+  dryRun?: boolean;
+  yes?: boolean;
+}
+
+async function runImport(options: ImportOptions): Promise<void> {
+  if (options.global && options.workspace) {
+    throw new Error('--workspace cannot be combined with --global');
+  }
+  const from = parseImportAgent(options.from);
+  const roots = resolveWorkspace(process.cwd(), undefined, options.workspace);
+  const base = { global: options.global, from };
+  const preview = await importKnowledge(roots, base);
+  const pending = preview.items.filter((item) => item.status === 'import').length;
+  let write = Boolean(options.yes) && !options.dryRun;
+  if (!write && !options.dryRun && !options.json && pending > 0 && process.stdin.isTTY) {
+    console.log(formatImportReport(preview));
+    write = await confirm(`Import ${pending} item(s) into .has?`);
+  }
+  const report = write ? await importKnowledge(roots, { ...base, write }) : preview;
+  printResult(report, options.json, formatImportReport);
+}
+
+async function confirm(question: string): Promise<boolean> {
+  const { createInterface } = await import('node:readline/promises');
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return /^y(es)?$/i.test((await rl.question(`${question} [y/N] `)).trim());
+  } finally {
+    rl.close();
+  }
+}
+
+function formatImportReport(report: ImportReport): string {
+  const lines = report.items.map(
+    (item) =>
+      `${item.status.toUpperCase()} ${item.kind} ${item.name} <- ${item.source}${item.reason ? ` (${item.reason})` : ''}`,
+  );
+  const pending = report.items.filter((item) => item.status === 'import').length;
+  const footer = report.written
+    ? `Imported ${report.items.filter((item) => item.status === 'imported').length} item(s).`
+    : pending
+      ? `Preview only; ${pending} item(s) would be imported. Re-run with --yes to write.`
+      : 'Nothing to import.';
+  return [...lines, footer].join('\n');
 }
 
 interface InitOptions {

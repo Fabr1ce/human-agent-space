@@ -1,0 +1,67 @@
+name: Weekly dependency PR
+
+# Keeps deps/weekly current with main and opens one PR to main for human review.
+on:  # yamllint disable-line rule:truthy
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  promote:
+    name: promote
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      # yamllint disable rule:line-length
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+        with:
+          ref: deps/weekly
+          fetch-depth: 0
+          # A token with the "workflow" scope is needed when main changes workflow files.
+          token: ${{ secrets.DEPS_PUSH_TOKEN || github.token }}
+      # yamllint enable rule:line-length
+      - name: Bring deps/weekly up to date with main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet origin/main HEAD; then
+            # Everything on deps/weekly is already in main (for example after a
+            # squash merge). Restart the bot-owned branch from main.
+            if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+              git reset --hard origin/main
+              git push --force-with-lease origin deps/weekly
+            fi
+          elif ! git merge-base --is-ancestor origin/main HEAD; then
+            if ! git merge --no-edit origin/main; then
+              git merge --abort
+              echo "::error::Merging main into deps/weekly conflicts. Resolve it by hand."
+              exit 1
+            fi
+            git push origin deps/weekly
+            # Pushes made with GITHUB_TOKEN do not start CI, so start it here.
+            gh workflow run ci.yml --ref deps/weekly
+          fi
+      - name: Open the review PR when there is something to review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          open=$(gh pr list --head deps/weekly --base main --state open --json number --jq length)
+          if git diff --quiet origin/main HEAD; then
+            echo "deps/weekly has no changes to review."
+          elif [ "$open" -gt 0 ]; then
+            echo "A review PR is already open."
+          else
+            gh pr create --base main --head deps/weekly \
+              --title "chore(deps): weekly dependency updates" \
+              --body "Dependabot updates that passed CI, collected on deps/weekly. Review and merge when ready."
+            gh workflow run ci.yml --ref deps/weekly
+          fi
