@@ -53,6 +53,12 @@ describe('createRule', () => {
     expect(text).toContain('First');
   });
 
+  it('fails a dry run when the file already exists', async () => {
+    const { roots } = await project();
+    await createRule(roots, { id: 'here', description: 'Here' });
+    await expect(createRule(roots, { id: 'here', description: 'Here', dryRun: true })).rejects.toThrow('already exists');
+  });
+
   it('rejects invalid ids and empty descriptions', async () => {
     const { roots } = await project();
     await expect(createRule(roots, { id: '../x', description: 'Bad' })).rejects.toThrow();
@@ -82,7 +88,19 @@ describe('createSkill', () => {
     await expect(createSkill(roots, { name: 'one', description: 'Again' })).rejects.toThrow('already exists');
   });
 
+  it('rejects unknown agents in compatibility', async () => {
+    const { roots } = await project();
+    await expect(createSkill(roots, { name: 'x', description: 'X', compatibility: ['kiroo'] })).rejects.toThrow('Unknown agent');
+  });
+
+  it('writes a global skill under the global root', async () => {
+    const { roots } = await project();
+    const result = await createSkill(roots, { name: 'g', description: 'G', global: true });
+    expect(result.path).toBe(path.join(roots.globalRoot, 'skills', 'g', 'SKILL.md'));
+  });
+
   it('rejects names that are not lowercase-hyphen', async () => {
+    await expect(createSkill((await project()).roots, { name: '../x', description: 'X' })).rejects.toThrow();
     const { roots } = await project();
     await expect(createSkill(roots, { name: 'Bad Name', description: 'X' })).rejects.toThrow();
   });

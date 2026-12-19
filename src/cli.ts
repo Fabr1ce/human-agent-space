@@ -8,8 +8,7 @@ import { loadConfigAt, loadWorkspace, resolveWorkspace, type Scope } from './cor
 import { adoptWorkspaceFile, syncWorkspace } from './sync/engine.js';
 import { createRule, createSkill, type ScaffoldResult } from './core/scaffold.js';
 import { importKnowledge, parseImportAgent, type ImportReport } from './core/import.js';
-import type { AdapterId } from './adapters/types.js';
-import { listAdapters } from './adapters/registry.js';
+import { listAdapters, parseAdapterId } from './adapters/registry.js';
 
 const workspaceDirectories = [
   'rules',
@@ -558,17 +557,6 @@ async function collectDirectories(root: string): Promise<Record<string, boolean>
 
 function printResult<T>(value: T, json: boolean | undefined, text: (value: T) => string): void {
   console.log(json ? JSON.stringify(value, null, 2) : text(value));
-}
-
-function parseAdapterId(value: string | undefined): AdapterId | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
-  const adapter = listAdapters().find((candidate) => candidate.id === value);
-  if (adapter) {
-    return adapter.id;
-  }
-  throw new Error(`Unknown agent "${value}". Supported agents: ${listAdapters().map(({ id }) => id).join(', ')}`);
 }
 
 function printSyncPlan(operations: Array<{ action: string; path: string; source?: string; reason?: string }>): void {

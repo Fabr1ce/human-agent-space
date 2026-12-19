@@ -1,7 +1,8 @@
 import path from 'node:path';
 import matter from 'gray-matter';
-import { listAdapters } from '../adapters/registry.js';
+import { listAdapters, parseAdapterId } from '../adapters/registry.js';
 import { createFileIfAbsent } from './files.js';
+import { fileExists } from './knowledge.js';
 import { formatValidationErrors, validateDocument } from './validation.js';
 import type { WorkspaceRoots } from './workspace.js';
 
@@ -22,7 +23,6 @@ interface CommonOptions {
 export interface NewRuleOptions extends CommonOptions {
   id: string;
   globs?: string[];
-  priority?: number;
 }
 
 export interface NewSkillOptions extends CommonOptions {
@@ -38,7 +38,7 @@ export async function createRule(roots: WorkspaceRoots, options: NewRuleOptions)
     id,
     description: options.description.trim(),
     scope: options.global ? 'global' : 'project',
-    priority: options.priority ?? 0,
+    priority: 0,
     globs: options.globs ?? [],
     author: 'human',
   };
@@ -54,7 +54,7 @@ export async function createSkill(roots: WorkspaceRoots, options: NewSkillOption
     description: options.description.trim(),
     version: '1.0.0',
     compatibility: options.compatibility?.length
-      ? options.compatibility
+      ? options.compatibility.map((agent) => parseAdapterId(agent))
       : listAdapters().map((adapter) => adapter.id),
     tags: [],
     author: 'human',
@@ -91,11 +91,15 @@ async function write(
     throw new Error(`Invalid ${kind}: ${formatValidationErrors(validation.errors)}`);
   }
   const content = matter.stringify(`${body}\n`, frontmatter);
+  const exists = `${target} already exists; HAS never overwrites it`;
   if (options.dryRun) {
+    if (await fileExists(target)) {
+      throw new Error(exists);
+    }
     return { kind, name, path: target, created: false, content };
   }
   if (!(await createFileIfAbsent(target, content))) {
-    throw new Error(`${target} already exists; HAS never overwrites it`);
+    throw new Error(exists);
   }
   return { kind, name, path: target, created: true, content };
 }
