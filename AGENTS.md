@@ -47,6 +47,17 @@
   conflict status in GitHub. Resolve any conflicts and check again; a successful
   push does not guarantee that the PR is mergeable.
 
+## Decisions and reviews
+
+- Record each significant decision as an ADR in `docs/decisions/`, using the
+  template in `docs/decisions/README.md`. Examples: a new dependency, a CI or
+  release change, a security boundary, or a change to how tests run (for
+  example, isolating `HOME`). Add new ADRs; do not rewrite accepted ones. When
+  a decision changes, write a new ADR that supersedes the old one.
+- Review every change as described in `REVIEW.md`: a different model from the
+  author, at least 2 review loops for code changes, and 1 for
+  documentation-only changes.
+
 ## Documentation
 
 - Keep documentation concise, clear, and friendly to readers who are new to
