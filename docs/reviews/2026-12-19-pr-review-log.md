@@ -29,8 +29,9 @@ below is unverified until a human accepts it (see `REVIEW.md`).
 | #46 | Isolate HOME in tests | WARN | Per-file freshness and cleanup are not tested directly. Known limitation. ADR-0010. |
 | #47 | `rules new` and `skills new` | Loop 1: FAIL. Loop 2: PASS | `--global` with `--workspace` rejected in f7a7d73. |
 | #48 | Pin the reviewer model | Loop 1: 2 FAILs. Loop 2: FAIL | Placeholder prompt replaced by `REVIEW.md` and a complete command. |
-| #49 | Escape import output | Loop 1: FAIL | JSON output now escapes DEL and C1 controls (cb5d1a4). Loop 2 pending. |
+| #49 | Escape import output | Loop 1: FAIL. Loop 2: PASS, 1 WARN | JSON output now escapes DEL and C1 controls (cb5d1a4). Misplaced doc comment fixed. |
 | #50 | `deps/weekly` notes | PASS | None needed. |
+| #48, this log | ADRs, `REVIEW.md`, this log | 1 FAIL, 2 WARNs | FAIL: action comments named major tags (`# v4`) instead of exact releases. Fixed in a separate CI PR. WARN: ADR-0011 and ADR-0012 stay Proposed until their PRs merge. WARN: HOME-isolation cleanup is untested (see #46). |
 
 PR #13 was closed without merging and was not reviewed.
 
