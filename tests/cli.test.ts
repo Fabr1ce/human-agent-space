@@ -314,3 +314,67 @@ describe('CLI import', () => {
     await expect(run(['import', '--workspace', root, '--from', 'vim'])).rejects.toThrow('Unknown agent');
   });
 });
+
+describe('CLI import output', () => {
+  it('escapes terminal control characters from source file names', async () => {
+    const root = await makeTemporaryDirectory();
+    await run(['init', '--workspace', root]);
+    await mkdir(path.join(root, '.kiro', 'steering'), { recursive: true });
+    await writeFile(path.join(root, '.kiro', 'steering', 'evil\u001b[2J\u009b31m.md'), 'body\n');
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    await run(['import', '--workspace', root]);
+    const text = String(output.mock.calls[0]?.[0]);
+    expect(text).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/);
+    expect(text).toContain('%1B');
+  });
+
+  it('escapes C1 control characters in JSON output and keeps it valid JSON', async () => {
+    const root = await makeTemporaryDirectory();
+    await run(['init', '--workspace', root]);
+    await mkdir(path.join(root, '.kiro', 'steering'), { recursive: true });
+    await writeFile(path.join(root, '.kiro', 'steering', 'evil\u009b31m.md'), 'body\n');
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    await run(['import', '--workspace', root, '--json']);
+    const text = String(output.mock.calls[0]?.[0]);
+    expect(text).not.toMatch(/[\u007f-\u009f]/);
+    const report = JSON.parse(text) as { items: Array<{ source: string }> };
+    expect(report.items[0]?.source).toContain('\u009b');
+  });
+});
+
+describe('CLI new', () => {
+  it('creates a rule and a skill, previews with --dry-run, and prints JSON', async () => {
+    const root = await makeTemporaryDirectory();
+    await run(['init', '--workspace', root]);
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    await run(['rules', 'new', 'dry', '--description', 'Dry', '--dry-run', '--workspace', root]);
+    expect(String(output.mock.calls[0]?.[0])).toContain('Would create');
+    await expect(readFile(path.join(root, '.has', 'rules', 'rule-dry.md'), 'utf8')).rejects.toThrow();
+
+    await run(['rules', 'new', 'style', '--description', 'Style', '--glob', 'src/**', '--json', '--workspace', root]);
+    expect(JSON.parse(String(output.mock.calls[1]?.[0]))).toMatchObject({ name: 'rule-style', created: true });
+
+    await run(['skills', 'new', 'notes', '--description', 'Notes', '--compatibility', 'kiro', '--workspace', root]);
+    expect(String(output.mock.calls[2]?.[0])).toContain('Created');
+    expect(await readFile(path.join(root, '.has', 'skills', 'notes', 'SKILL.md'), 'utf8')).toContain('- kiro');
+  });
+
+  it('rejects --global combined with --workspace', async () => {
+    const root = await makeTemporaryDirectory();
+    for (const command of ['rules', 'skills']) {
+      await expect(
+        run([command, 'new', 'x', '--description', 'X', '--global', '--workspace', root]),
+      ).rejects.toThrow('cannot be combined');
+    }
+  });
+
+  it('requires a description and refuses to overwrite', async () => {
+    const root = await makeTemporaryDirectory();
+    await run(['init', '--workspace', root]);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    await expect(run(['rules', 'new', 'x', '--workspace', root])).rejects.toThrow();
+    await run(['skills', 'new', 'dup', '--description', 'D', '--workspace', root]);
+    await expect(run(['skills', 'new', 'dup', '--description', 'D', '--workspace', root])).rejects.toThrow('already exists');
+  });
+});

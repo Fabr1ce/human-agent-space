@@ -87,6 +87,17 @@ the whole project or selected files. Skills document reusable workflows and
 may include supporting files. HAS validates and lists this content; it never
 executes skill scripts.
 
+To start from a valid template instead of writing frontmatter by hand:
+
+```sh
+node "$HAS" rules new versions --description "Prefer the latest package versions" --workspace "$PWD"
+node "$HAS" skills new release-notes --description "Write release notes" --workspace "$PWD"
+```
+
+Add `--glob <pattern>` to limit a rule to some files, `--global` to write to
+`~/.has`, or `--dry-run` to see the file first. These commands never overwrite
+an existing file. Then edit the body of the new file.
+
 ```sh
 HAS="$HOME/src/human-agent-space/dist/bin/has.js"
 node "$HAS" rules list --workspace "$PWD"

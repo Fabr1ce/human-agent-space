@@ -2,13 +2,13 @@ import { Command } from 'commander';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as yaml from 'js-yaml';
-import { createFileIfAbsent, isDirectory } from './core/files.js';
+import { createFileIfAbsent, encodeControlCharacters, isDirectory } from './core/files.js';
 import { fileExists, listRules, listSkills, validateKnowledge } from './core/knowledge.js';
 import { loadConfigAt, loadWorkspace, resolveWorkspace, type Scope } from './core/workspace.js';
 import { adoptWorkspaceFile, syncWorkspace } from './sync/engine.js';
+import { createRule, createSkill, type ScaffoldResult } from './core/scaffold.js';
 import { importKnowledge, parseImportAgent, type ImportReport } from './core/import.js';
-import type { AdapterId } from './adapters/types.js';
-import { listAdapters } from './adapters/registry.js';
+import { listAdapters, parseAdapterId } from './adapters/registry.js';
 
 const workspaceDirectories = [
   'rules',
@@ -110,6 +110,28 @@ export function createProgram(): Command {
       }
     });
 
+  rules
+    .command('new <id>')
+    .description('Create a rule template in .has/rules (never overwrites)')
+    .requiredOption('--description <text>', 'one-line description of the rule')
+    .option('--glob <pattern...>', 'limit the rule to matching files')
+    .option('--global', 'create the rule in ~/.has')
+    .option('--workspace <path>', 'project root or explicit .has workspace path')
+    .option('--dry-run', 'show the file without writing it')
+    .option('--json', 'output machine-readable JSON')
+    .action(async (id: string, options: NewRuleCliOptions) => {
+      rejectGlobalWithWorkspace(options);
+      const roots = resolveWorkspace(process.cwd(), undefined, options.workspace);
+      const result = await createRule(roots, {
+        id,
+        description: options.description,
+        globs: options.glob,
+        global: options.global,
+        dryRun: options.dryRun,
+      });
+      printResult(result, options.json, formatScaffold);
+    });
+
   const skills = program.command('skills').description('Inspect canonical skills');
   skills
     .command('list')
@@ -162,6 +184,28 @@ export function createProgram(): Command {
       if (invalid.some((report) => report.kind === 'skill')) {
         process.exitCode = 1;
       }
+    });
+
+  skills
+    .command('new <name>')
+    .description('Create a skill template in .has/skills/<name> (never overwrites)')
+    .requiredOption('--description <text>', 'one-line description of the skill')
+    .option('--compatibility <agent...>', 'agents the skill supports (default: all built-in adapters)')
+    .option('--global', 'create the skill in ~/.has')
+    .option('--workspace <path>', 'project root or explicit .has workspace path')
+    .option('--dry-run', 'show the file without writing it')
+    .option('--json', 'output machine-readable JSON')
+    .action(async (name: string, options: NewSkillCliOptions) => {
+      rejectGlobalWithWorkspace(options);
+      const roots = resolveWorkspace(process.cwd(), undefined, options.workspace);
+      const result = await createSkill(roots, {
+        name,
+        description: options.description,
+        compatibility: options.compatibility,
+        global: options.global,
+        dryRun: options.dryRun,
+      });
+      printResult(result, options.json, formatScaffold);
     });
 
   program
@@ -234,9 +278,7 @@ interface ImportOptions extends WorkspaceOptions {
 }
 
 async function runImport(options: ImportOptions): Promise<void> {
-  if (options.global && options.workspace) {
-    throw new Error('--workspace cannot be combined with --global');
-  }
+  rejectGlobalWithWorkspace(options);
   const from = parseImportAgent(options.from);
   const roots = resolveWorkspace(process.cwd(), undefined, options.workspace);
   const base = { global: options.global, from };
@@ -262,9 +304,10 @@ async function confirm(question: string): Promise<boolean> {
 }
 
 function formatImportReport(report: ImportReport): string {
-  const lines = report.items.map(
-    (item) =>
+  const lines = report.items.map((item) =>
+    encodeControlCharacters(
       `${item.status.toUpperCase()} ${item.kind} ${item.name} <- ${item.source}${item.reason ? ` (${item.reason})` : ''}`,
+    ),
   );
   const pending = report.items.filter((item) => item.status === 'import').length;
   const footer = report.written
@@ -273,6 +316,32 @@ function formatImportReport(report: ImportReport): string {
       ? `Preview only; ${pending} item(s) would be imported. Re-run with --yes to write.`
       : 'Nothing to import.';
   return [...lines, footer].join('\n');
+}
+
+interface NewCliOptions extends WorkspaceOptions {
+  description: string;
+  global?: boolean;
+  dryRun?: boolean;
+}
+
+interface NewRuleCliOptions extends NewCliOptions {
+  glob?: string[];
+}
+
+interface NewSkillCliOptions extends NewCliOptions {
+  compatibility?: string[];
+}
+
+function rejectGlobalWithWorkspace(options: { global?: boolean; workspace?: string }): void {
+  if (options.global && options.workspace) {
+    throw new Error('--workspace cannot be combined with --global');
+  }
+}
+
+function formatScaffold(result: ScaffoldResult): string {
+  return result.created
+    ? `Created ${result.kind} ${result.name} at ${result.path}`
+    : `Would create ${result.kind} ${result.name} at ${result.path}:\n\n${result.content}`;
 }
 
 interface InitOptions {
@@ -304,9 +373,7 @@ interface DoctorCheck {
 }
 
 async function initWorkspace(options: InitOptions): Promise<void> {
-  if (options.global && options.workspace) {
-    throw new Error('--workspace cannot be combined with --global');
-  }
+  rejectGlobalWithWorkspace(options);
   let workspaceRoot: string;
   let repositoryRoot: string | undefined;
   if (options.global) {
@@ -494,18 +561,16 @@ async function collectDirectories(root: string): Promise<Record<string, boolean>
 }
 
 function printResult<T>(value: T, json: boolean | undefined, text: (value: T) => string): void {
-  console.log(json ? JSON.stringify(value, null, 2) : text(value));
-}
-
-function parseAdapterId(value: string | undefined): AdapterId | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
-  const adapter = listAdapters().find((candidate) => candidate.id === value);
-  if (adapter) {
-    return adapter.id;
-  }
-  throw new Error(`Unknown agent "${value}". Supported agents: ${listAdapters().map(({ id }) => id).join(', ')}`);
+  // JSON.stringify escapes C0 controls but not DEL or C1 (for example U+009B, a
+  // terminal CSI). Escape those too; the result is still valid JSON.
+  console.log(
+    json
+      ? JSON.stringify(value, null, 2).replaceAll(
+          /[\u007f-\u009f]/g,
+          (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
+        )
+      : text(value),
+  );
 }
 
 function printSyncPlan(operations: Array<{ action: string; path: string; source?: string; reason?: string }>): void {
