@@ -332,6 +332,15 @@ describe('CLI new', () => {
     expect(await readFile(path.join(root, '.has', 'skills', 'notes', 'SKILL.md'), 'utf8')).toContain('- kiro');
   });
 
+  it('rejects --global combined with --workspace', async () => {
+    const root = await makeTemporaryDirectory();
+    for (const command of ['rules', 'skills']) {
+      await expect(
+        run([command, 'new', 'x', '--description', 'X', '--global', '--workspace', root]),
+      ).rejects.toThrow('cannot be combined');
+    }
+  });
+
   it('requires a description and refuses to overwrite', async () => {
     const root = await makeTemporaryDirectory();
     await run(['init', '--workspace', root]);

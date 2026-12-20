@@ -120,6 +120,7 @@ export function createProgram(): Command {
     .option('--dry-run', 'show the file without writing it')
     .option('--json', 'output machine-readable JSON')
     .action(async (id: string, options: NewRuleCliOptions) => {
+      rejectGlobalWithWorkspace(options);
       const roots = resolveWorkspace(process.cwd(), undefined, options.workspace);
       const result = await createRule(roots, {
         id,
@@ -195,6 +196,7 @@ export function createProgram(): Command {
     .option('--dry-run', 'show the file without writing it')
     .option('--json', 'output machine-readable JSON')
     .action(async (name: string, options: NewSkillCliOptions) => {
+      rejectGlobalWithWorkspace(options);
       const roots = resolveWorkspace(process.cwd(), undefined, options.workspace);
       const result = await createSkill(roots, {
         name,
@@ -276,9 +278,7 @@ interface ImportOptions extends WorkspaceOptions {
 }
 
 async function runImport(options: ImportOptions): Promise<void> {
-  if (options.global && options.workspace) {
-    throw new Error('--workspace cannot be combined with --global');
-  }
+  rejectGlobalWithWorkspace(options);
   const from = parseImportAgent(options.from);
   const roots = resolveWorkspace(process.cwd(), undefined, options.workspace);
   const base = { global: options.global, from };
@@ -331,6 +331,12 @@ interface NewSkillCliOptions extends NewCliOptions {
   compatibility?: string[];
 }
 
+function rejectGlobalWithWorkspace(options: { global?: boolean; workspace?: string }): void {
+  if (options.global && options.workspace) {
+    throw new Error('--workspace cannot be combined with --global');
+  }
+}
+
 function formatScaffold(result: ScaffoldResult): string {
   return result.created
     ? `Created ${result.kind} ${result.name} at ${result.path}`
@@ -366,9 +372,7 @@ interface DoctorCheck {
 }
 
 async function initWorkspace(options: InitOptions): Promise<void> {
-  if (options.global && options.workspace) {
-    throw new Error('--workspace cannot be combined with --global');
-  }
+  rejectGlobalWithWorkspace(options);
   let workspaceRoot: string;
   let repositoryRoot: string | undefined;
   if (options.global) {
