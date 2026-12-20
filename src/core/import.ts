@@ -7,7 +7,7 @@ import { logEvent } from './log.js';
 import { formatValidationErrors, validateDocument } from './validation.js';
 import type { WorkspaceRoots } from './workspace.js';
 
-export const importAgents = ['kiro', 'cursor', 'claude-code', 'copilot', 'agents'] as const;
+export const importAgents = ['kiro', 'cursor', 'claude-code', 'copilot', 'opencode', 'agents'] as const;
 export type ImportAgent = (typeof importAgents)[number];
 
 export type ImportStatus =
@@ -174,8 +174,10 @@ async function discover(base: string, global: boolean): Promise<Candidate[]> {
   await skills('kiro', '.kiro/skills');
   await rules('claude-code', '.claude/rules', /\.md$/);
   await skills('claude-code', '.claude/skills');
+  await skills('opencode', global ? '.config/opencode/skills' : '.opencode/skills');
   if (!global) {
     await rules('cursor', '.cursor/rules', /\.(mdc|md)$/);
+    await rules('opencode', '.opencode/rules', /\.md$/);
     await rules('copilot', '.github/instructions', /\.instructions\.md$/);
     await skills('copilot', '.github/skills');
     for (const [agent, name] of [['agents', 'AGENTS.md'], ['claude-code', 'CLAUDE.md']] as const) {

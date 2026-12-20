@@ -263,7 +263,7 @@ export function createProgram(): Command {
     .description('Import existing agent rules and skills into .has (preview unless --yes)')
     .option('--global', 'import user-level agent files into ~/.has')
     .option('--workspace <path>', 'project root or explicit .has workspace path')
-    .option('--from <agent>', 'only import from: kiro, cursor, claude-code, copilot, or agents')
+    .option('--from <agent>', 'only import from: kiro, cursor, claude-code, copilot, opencode, or agents')
     .option('--dry-run', 'preview only; never write')
     .option('--yes', 'write the imported files without asking')
     .option('--json', 'output machine-readable JSON')

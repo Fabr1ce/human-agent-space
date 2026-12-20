@@ -107,7 +107,8 @@ node "$HAS" sync --workspace "$PWD"
 ```
 
 Review the dry-run plan, then sync to generate project files for the supported
-coding agents. Use `--agent kiro` to target Kiro alone.
+coding agents. Use `--agent kiro` to target Kiro alone (or `copilot`,
+`claude-code`, `opencode`).
 `node "$HAS" sync --check --workspace "$PWD"` checks whether generated files
 have drifted.
 If any target conflicts with a hand-written or edited file, HAS preserves it
@@ -123,10 +124,13 @@ name. Temporary runtime data is kept under `.has/.local/` and gitignored.
 Verify agent trust settings in each agent; HAS cannot inspect them.
 
 See [`docs/ADAPTERS.md`](docs/ADAPTERS.md) for supported formats and limitations.
+OpenCode needs one extra step: add `"instructions": [".opencode/rules/*.md"]` to
+your `opencode.json` so it loads the generated rules. HAS never edits that file,
+and `has doctor` warns if the line is missing.
 
 ## Import existing agent files
 
-Already have Kiro, Cursor, Claude Code or Copilot rules and skills? Preview them
+Already have Kiro, Cursor, Claude Code, Copilot or OpenCode rules and skills? Preview them
 with `node "$HAS" import --workspace "$PWD"` and add `--yes` to copy them into
 `.has`. Import is opt-in, never overwrites, and never changes your source files.
 See [`docs/IMPORT.md`](docs/IMPORT.md).
