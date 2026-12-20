@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as yaml from 'js-yaml';
-import { createFileIfAbsent, isDirectory } from './core/files.js';
+import { createFileIfAbsent, encodeControlCharacters, isDirectory } from './core/files.js';
 import { fileExists, listRules, listSkills, validateKnowledge } from './core/knowledge.js';
 import { loadConfigAt, loadWorkspace, resolveWorkspace, type Scope } from './core/workspace.js';
 import { adoptWorkspaceFile, syncWorkspace } from './sync/engine.js';
@@ -262,9 +262,10 @@ async function confirm(question: string): Promise<boolean> {
 }
 
 function formatImportReport(report: ImportReport): string {
-  const lines = report.items.map(
-    (item) =>
+  const lines = report.items.map((item) =>
+    encodeControlCharacters(
       `${item.status.toUpperCase()} ${item.kind} ${item.name} <- ${item.source}${item.reason ? ` (${item.reason})` : ''}`,
+    ),
   );
   const pending = report.items.filter((item) => item.status === 'import').length;
   const footer = report.written

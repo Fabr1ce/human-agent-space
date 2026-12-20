@@ -314,3 +314,17 @@ describe('CLI import', () => {
     await expect(run(['import', '--workspace', root, '--from', 'vim'])).rejects.toThrow('Unknown agent');
   });
 });
+
+describe('CLI import output', () => {
+  it('escapes terminal control characters from source file names', async () => {
+    const root = await makeTemporaryDirectory();
+    await run(['init', '--workspace', root]);
+    await mkdir(path.join(root, '.kiro', 'steering'), { recursive: true });
+    await writeFile(path.join(root, '.kiro', 'steering', 'evil\u001b[2J\u009b31m.md'), 'body\n');
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    await run(['import', '--workspace', root]);
+    const text = String(output.mock.calls[0]?.[0]);
+    expect(text).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/);
+    expect(text).toContain('%1B');
+  });
+});

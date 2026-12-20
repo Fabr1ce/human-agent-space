@@ -141,9 +141,13 @@ function isNodeError(error: unknown): error is NodeJS.ErrnoException {
 }
 
 /** Makes untrusted text safe to place inside an HTML comment. */
+/** Percent-encodes C0 and C1 control characters so untrusted text cannot drive a terminal. */
+export function encodeControlCharacters(value: string): string {
+  return value.replaceAll(/[\u0000-\u001f\u007f-\u009f]/g, (character) => encodeURIComponent(character));
+}
+
 export function escapeCommentText(value: string): string {
-  return value
-    .replaceAll(/[\u0000-\u001f\u007f]/g, (character) => encodeURIComponent(character))
+  return encodeControlCharacters(value)
     .replaceAll('--', '%2D%2D')
     .replaceAll('>', '%3E');
 }
