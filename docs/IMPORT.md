@@ -7,8 +7,8 @@ copies them into `.has` so HAS can manage them. It is off by default. `init` and
 ## Use it
 
 ```sh
-node "$HAS" import --workspace "$PWD"          # preview only
-node "$HAS" import --workspace "$PWD" --yes    # write the files
+has import --workspace "$PWD"          # preview only
+has import --workspace "$PWD" --yes    # write the files
 ```
 
 Without `--yes`, HAS shows a preview. In a terminal it then asks `y/N`. Other

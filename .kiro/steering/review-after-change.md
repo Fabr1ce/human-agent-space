@@ -8,9 +8,10 @@ Follow [`REVIEW.md`](../../REVIEW.md) after every change to code, spec,
 configuration, or documentation:
 
 1. **Commit the work** with a descriptive message.
-2. **Review it** with a different model than the one that wrote it, using the
-   command in `REVIEW.md`. Run at least 2 review loops for code changes and 1
-   for documentation-only changes.
+2. **Review it** with the `reviewer` agent, which runs a different model than
+   the one that wrote the change (see `REVIEW.md`). The pre-commit hook does
+   this for staged changes; otherwise run `npm run review`. Run at least 2
+   review loops for code changes and 1 for documentation-only changes.
 3. **Act on the findings** as `REVIEW.md` describes. A change is not complete
    until it has been reviewed.
 

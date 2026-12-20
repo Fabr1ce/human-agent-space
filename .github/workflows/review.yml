@@ -1,0 +1,105 @@
+---
+# Inline shell steps and SHA-pinned references exceed the 80-column limit.
+# yamllint disable rule:line-length
+name: Review
+
+# A read-only Kiro reviewer agent comments on each pull request. It runs only for
+# branches in this repository, so no untrusted fork content or secret reaches it.
+# The agent has no GitHub token and can only read files; a separate step posts
+# its text as a comment. See REVIEW.md and docs/decisions/0016-*.md.
+on:  # yamllint disable-line rule:truthy
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: review
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          # Keep the GitHub token out of .git/config, where the reviewer could read it.
+          persist-credentials: false
+      - name: Check for the Kiro API key
+        id: key
+        env:
+          KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
+        run: |
+          if [ -z "$KIRO_API_KEY" ]; then
+            echo "::notice::KIRO_API_KEY is not set, so the automated review was skipped."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Kiro CLI
+        if: steps.key.outputs.present == 'true'
+        run: |
+          curl -fsSL https://cli.kiro.dev/install | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Write the pull request diff
+        id: diff
+        if: steps.key.outputs.present == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p .review
+          git diff "$BASE_SHA...$HEAD_SHA" -- . ':(exclude)package-lock.json' > .review/review.diff
+          if [ -s .review/review.diff ]; then
+            echo "reviewable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Nothing to review once package-lock.json is excluded."
+            echo "reviewable=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run the reviewer agent
+        id: review
+        if: steps.diff.outputs.reviewable == 'true'
+        env:
+          KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
+        run: |
+          status=0
+          sh scripts/review.sh .review/review.diff .review/review.md || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: Post the review as a comment
+        if: always() && steps.diff.outputs.reviewable == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Never publish the key, even if the reviewer was tricked into printing it.
+          if [ -f .review/review.md ] && grep -qF -- "$KIRO_API_KEY" .review/review.md; then
+            echo "::error::The review text contained the API key, so it was not posted."
+            exit 1
+          fi
+          {
+            printf '### Automated review\n\n'
+            printf '_Commit `%s`. Advisory: a human still reviews this change (REVIEW.md)._\n\n' "$HEAD_SHA"
+            if [ -f .review/review.md ]; then
+              cat .review/review.md
+            else
+              printf 'The reviewer could not run. See the job log.\n'
+            fi
+          } | head -c 60000 > .review/comment.md
+          gh pr comment "$PR_NUMBER" --body-file .review/comment.md --edit-last --create-if-none
+      - name: Fail on a FAIL or BLOCKED review
+        if: always() && steps.diff.outputs.reviewable == 'true'
+        env:
+          STATUS: ${{ steps.review.outputs.status }}
+        run: |
+          if [ "$STATUS" != "0" ]; then
+            echo "::error::The review exited with status ${STATUS:-unknown} (1 = FAIL, 2 = BLOCKED)."
+            exit 1
+          fi

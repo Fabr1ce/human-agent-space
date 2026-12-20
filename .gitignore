@@ -5,3 +5,5 @@ dist/
 /coverage/
 /site-dist/
 .kiro/specs/human-agent-space/
+.review/
+review.diff

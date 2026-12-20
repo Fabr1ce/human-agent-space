@@ -7,9 +7,10 @@ configuration, workflows, specs, and documentation.
 
 - The reviewer must be a **different model** from the one that wrote the
   change. Two `auto` sessions, or two agents on the same model, do not count.
-- The pinned reviewer is `gpt-5.6-terra` (OpenAI). Write changes with a pinned
-  model from another family, such as a Claude model, so the difference can be
-  shown.
+- The pinned reviewer is `gpt-5.6-terra` (OpenAI), set in `scripts/review.sh`.
+  Write changes with a pinned model from another family, such as a Claude
+  model, so the difference can be shown. The hook cannot tell which model wrote
+  the change, so the author checks this.
 - A human review also satisfies this rule.
 
 ## How many review loops
@@ -24,14 +25,40 @@ A loop is one review followed by fixing what it found.
 
 ## How to run a review
 
-Commit first, then write the diff to a file and run the reviewer. It may only
-read files.
+The `reviewer` agent (`.kiro/agents/reviewer.json`) does the review. It can
+only read files, runs on the pinned model, and ends its answer with one line:
+`VERDICT: PASS`, `VERDICT: WARN` or `VERDICT: FAIL`. `scripts/review.sh` runs it
+and turns that line into an exit code: 0 for PASS or WARN, 1 for FAIL, and 2 for
+BLOCKED (the review could not run, or gave no verdict).
 
-```sh
-git diff origin/main...HEAD > review.diff
-kiro-cli chat --model gpt-5.6-terra --no-interactive --trust-tools=read_file \
-  "Start with the exact name of your model. Read REVIEW.md and follow its reviewer checklist. Review the diff at review.diff."
-```
+It needs [Kiro CLI](https://kiro.dev/docs/getting-started/installation/) and
+either a stored login or a `KIRO_API_KEY`.
+
+- **On every commit.** Run `npm run hooks:install` once. The pre-commit hook
+  then reviews the staged changes. FAIL blocks the commit. BLOCKED prints a
+  warning and lets the commit through, so a human must review it. Skip the hook
+  once with `HAS_REVIEW_SKIP=1 git commit`.
+- **By hand.** `npm run review` reviews the staged changes. To review a whole
+  branch, write its diff and run the script:
+
+  ```sh
+  git diff origin/main...HEAD > review.diff
+  sh scripts/review.sh review.diff
+  ```
+
+- **On every pull request.** `.github/workflows/review.yml` runs the same
+  script for branches in this repository and posts the review as a comment. It
+  needs the `KIRO_API_KEY` secret and is advisory: a FAIL fails the job, but the
+  check is not required to merge.
+
+Set `HAS_REVIEW_MODEL` to use another reviewer model, for example a different
+family when the author already runs `gpt-5.6-terra`. The review text is saved
+to `.review/last-review.md` after a hook run.
+
+The review is an extra pair of eyes, not a security boundary. The agent has
+read-only tools and, in CI, no GitHub token. A diff can still try to steer it,
+so the agent is told to treat the diff as untrusted data, and a person reads
+the findings.
 
 ## Reviewer checklist
 

@@ -23,6 +23,12 @@ npm run test:coverage
 The coverage command enforces at least 85% line coverage. Run the relevant
 checks before opening a pull request.
 
+Optional but encouraged: install the pre-commit review with
+`npm run hooks:install`. A read-only Kiro agent then reviews each commit's
+staged changes and blocks the commit on a `FAIL` finding. It needs Kiro CLI and
+a `KIRO_API_KEY`; if it cannot run, the commit goes ahead with a warning. Skip it
+once with `HAS_REVIEW_SKIP=1 git commit`. See [REVIEW.md](REVIEW.md).
+
 ## Pull requests
 
 - Keep changes focused and explain the user impact.
@@ -31,7 +37,9 @@ checks before opening a pull request.
 - Do not include credentials, private user data, or generated build artifacts.
 
 Pull requests run the same build, unit-test, and coverage checks in GitHub
-Actions.
+Actions. Pull requests from branches in this repository also get an automated
+review comment from the same reviewer agent. It is advisory, and a person still
+reviews the change.
 
 ## Dependency updates
 
