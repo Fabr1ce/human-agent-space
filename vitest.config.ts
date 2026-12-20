@@ -5,6 +5,7 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts'],
     restoreMocks: true,
+    setupFiles: ['tests/setup-home.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
