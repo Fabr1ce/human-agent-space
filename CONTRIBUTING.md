@@ -41,8 +41,14 @@ workflow squash-merges each one into `deps/weekly`. Every Monday another
 workflow keeps that branch current with `main` and opens a single PR to `main`
 for a maintainer to review. Nothing merges to `main` automatically.
 
-Maintainer setup: allow GitHub Actions to create pull requests (repository
+Maintainer setup: create the `deps/weekly` branch from `main` once
+(`git push origin origin/main:refs/heads/deps/weekly`), because Dependabot cannot
+target a branch that does not exist. Allow GitHub Actions to create pull requests (repository
 Settings, Actions, General). If `main` changes workflow files, add a
 `DEPS_PUSH_TOKEN` secret (a token with the `workflow` scope), because the
 default token cannot push workflow changes. Dependabot security-update PRs
 always target `main` and are not part of this flow.
+
+Known limitation: each update is tested against `deps/weekly` as it was when
+its CI ran. If another update merges first, the combination is not retested
+until the weekly PR to `main` runs CI. That PR is the gate before `main`.
