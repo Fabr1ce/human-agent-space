@@ -189,6 +189,25 @@ describe('OpenCode adapter', () => {
     expect(rule?.content.toString()).not.toContain('paths:');
   });
 
+  it('notes the intended globs for scoped rules and omits the note for unscoped rules', async () => {
+    const roots = await makeWorkspace();
+    const scoped = (await getAdapter('opencode').project(roots))
+      .find((file) => file.path === '.opencode/rules/rule-style.md')?.content.toString();
+    expect(scoped).toContain(
+      'Intended for: src/**/*.ts, tests/**/*.ts. OpenCode cannot scope rules by path.',
+    );
+    expect(scoped!.indexOf('# Use consistent style')).toBeLessThan(scoped!.indexOf('Intended for:'));
+    expect(scoped!.indexOf('Intended for:')).toBeLessThan(scoped!.indexOf('Use strict types.'));
+
+    await writeFile(
+      path.join(roots.projectRoot!, 'rules/style.md'),
+      `---\nschema_version: 1\nid: rule-style\ndescription: Use consistent style\nscope: project\npriority: 10\nglobs: []\nauthor: human\n---\nUse strict types.\n`,
+    );
+    const unscoped = (await getAdapter('opencode').project(roots))
+      .find((file) => file.path === '.opencode/rules/rule-style.md')?.content.toString();
+    expect(unscoped).not.toContain('Intended for');
+  });
+
   it('syncs, tracks ownership in the manifest, and preserves conflicting files', async () => {
     const roots = await makeWorkspace();
     const first = await syncWorkspace(roots, listAdapters(), { agent: 'opencode' });

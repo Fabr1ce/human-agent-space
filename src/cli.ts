@@ -6,6 +6,8 @@ import { createFileIfAbsent, encodeControlCharacters, isDirectory } from './core
 import { fileExists, listRules, listSkills, validateKnowledge } from './core/knowledge.js';
 import { loadConfigAt, loadWorkspace, resolveWorkspace, type Scope } from './core/workspace.js';
 import { adoptWorkspaceFile, syncWorkspace } from './sync/engine.js';
+import { checkOpenCodeInstructions } from './core/opencode-config.js';
+import { homedir } from 'node:os';
 import { createRule, createSkill, type ScaffoldResult } from './core/scaffold.js';
 import { importKnowledge, parseImportAgent, type ImportReport } from './core/import.js';
 import { listAdapters, parseAdapterId } from './adapters/registry.js';
@@ -529,6 +531,12 @@ async function runDoctor(options: WorkspaceOptions): Promise<void> {
       status: ignored ? 'PASS' : 'FAIL',
       detail: ignored ? '.has/.local/ is ignored' : 'Add .has/.local/ to .gitignore with `has init`',
     });
+  }
+  if (roots.repositoryRoot) {
+    const opencode = await checkOpenCodeInstructions(roots.repositoryRoot, homedir());
+    if (opencode) {
+      checks.push({ name: 'opencode instructions', ...opencode });
+    }
   }
   checks.push({
     name: 'agent trust',

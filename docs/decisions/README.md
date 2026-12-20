@@ -48,5 +48,6 @@ old one as superseded.
 | [0012](0012-different-model-review.md) | Review with a pinned, different model | Proposed |
 | [0013](0013-own-sync-engine.md) | Build a minimal sync engine instead of depending on rulesync or ruler | Accepted |
 | [0014](0014-opencode-adapter.md) | Add an OpenCode adapter that never edits `opencode.json` | Accepted |
+| [0015](0015-parse-opencode-config-without-a-dependency.md) | Parse OpenCode config with a small built-in JSONC reader | Accepted |
 
 Reviews of individual PRs are recorded in [`docs/reviews/`](../reviews/).

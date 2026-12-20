@@ -26,6 +26,9 @@ export async function projectKnowledge(
       sourceComment,
       `# ${rule.description}`,
       '',
+      ...(agent === 'opencode' && rule.globs.length
+        ? [`Intended for: ${rule.globs.join(', ')}. OpenCode cannot scope rules by path.`, '']
+        : []),
       parsed.content.trim(),
     ].filter(Boolean).join('\n');
     const frontmatter: Record<string, unknown> = {
