@@ -495,7 +495,16 @@ async function collectDirectories(root: string): Promise<Record<string, boolean>
 }
 
 function printResult<T>(value: T, json: boolean | undefined, text: (value: T) => string): void {
-  console.log(json ? JSON.stringify(value, null, 2) : text(value));
+  // JSON.stringify escapes C0 controls but not DEL or C1 (for example U+009B, a
+  // terminal CSI). Escape those too; the result is still valid JSON.
+  console.log(
+    json
+      ? JSON.stringify(value, null, 2).replaceAll(
+          /[\u007f-\u009f]/g,
+          (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
+        )
+      : text(value),
+  );
 }
 
 function parseAdapterId(value: string | undefined): AdapterId | undefined {
