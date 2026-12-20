@@ -245,6 +245,23 @@ describe('CLI', () => {
   });
 });
 
+describe('CLI OpenCode sync', () => {
+  it('syncs to .opencode and lists opencode among supported agents', async () => {
+    const root = await makeTemporaryDirectory();
+    await writeRule(root);
+    await writeSkill(root);
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await run(['sync', '--workspace', root, '--agent', 'opencode', '--json']);
+    const report = JSON.parse(output.mock.calls.at(-1)?.[0] as string) as { applied: string[] };
+    expect(report.applied).toContain('.opencode/rules/rule-cli.md');
+    expect(report.applied).toContain('.opencode/skills/cli-skill/SKILL.md');
+
+    await expect(run(['sync', '--workspace', root, '--agent', 'nope']))
+      .rejects.toThrow(/Supported agents: .*opencode/);
+  });
+});
+
 describe('CLI import', () => {
   async function seeded(): Promise<string> {
     const root = await makeTemporaryDirectory();

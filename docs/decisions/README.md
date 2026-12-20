@@ -47,5 +47,6 @@ old one as superseded.
 | [0011](0011-template-commands.md) | Template commands validate first and never overwrite | Proposed |
 | [0012](0012-different-model-review.md) | Review with a pinned, different model | Proposed |
 | [0013](0013-own-sync-engine.md) | Build a minimal sync engine instead of depending on rulesync or ruler | Accepted |
+| [0014](0014-opencode-adapter.md) | Add an OpenCode adapter that never edits `opencode.json` | Accepted |
 
 Reviews of individual PRs are recorded in [`docs/reviews/`](../reviews/).
