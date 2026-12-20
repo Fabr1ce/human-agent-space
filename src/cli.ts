@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as yaml from 'js-yaml';
-import { createFileIfAbsent, isDirectory } from './core/files.js';
+import { createFileIfAbsent, encodeControlCharacters, isDirectory } from './core/files.js';
 import { fileExists, listRules, listSkills, validateKnowledge } from './core/knowledge.js';
 import { loadConfigAt, loadWorkspace, resolveWorkspace, type Scope } from './core/workspace.js';
 import { adoptWorkspaceFile, syncWorkspace } from './sync/engine.js';
@@ -304,9 +304,10 @@ async function confirm(question: string): Promise<boolean> {
 }
 
 function formatImportReport(report: ImportReport): string {
-  const lines = report.items.map(
-    (item) =>
+  const lines = report.items.map((item) =>
+    encodeControlCharacters(
       `${item.status.toUpperCase()} ${item.kind} ${item.name} <- ${item.source}${item.reason ? ` (${item.reason})` : ''}`,
+    ),
   );
   const pending = report.items.filter((item) => item.status === 'import').length;
   const footer = report.written
@@ -560,7 +561,16 @@ async function collectDirectories(root: string): Promise<Record<string, boolean>
 }
 
 function printResult<T>(value: T, json: boolean | undefined, text: (value: T) => string): void {
-  console.log(json ? JSON.stringify(value, null, 2) : text(value));
+  // JSON.stringify escapes C0 controls but not DEL or C1 (for example U+009B, a
+  // terminal CSI). Escape those too; the result is still valid JSON.
+  console.log(
+    json
+      ? JSON.stringify(value, null, 2).replaceAll(
+          /[\u007f-\u009f]/g,
+          (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
+        )
+      : text(value),
+  );
 }
 
 function printSyncPlan(operations: Array<{ action: string; path: string; source?: string; reason?: string }>): void {
