@@ -40,3 +40,14 @@ export function getAdapter(id: AdapterId): AgentAdapter {
 export function listAdapters(): AgentAdapter[] {
   return Object.values(adapters);
 }
+
+export function parseAdapterId(value: string | undefined): AdapterId | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  const adapter = listAdapters().find((candidate) => candidate.id === value);
+  if (adapter) {
+    return adapter.id;
+  }
+  throw new Error(`Unknown agent "${value}". Supported agents: ${listAdapters().map(({ id }) => id).join(', ')}`);
+}
