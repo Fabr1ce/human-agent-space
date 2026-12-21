@@ -17,7 +17,7 @@
         "required": ["agent", "source", "output_hash"],
         "properties": {
           "agent": {
-            "enum": ["copilot", "claude-code", "kiro"]
+            "enum": ["copilot", "claude-code", "kiro", "opencode"]
           },
           "source": {
             "type": "string",

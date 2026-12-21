@@ -1,6 +1,6 @@
 # Import existing agent files
 
-Already have rules or skills in Kiro, Cursor, Claude Code or Copilot? `has import`
+Already have rules or skills in Kiro, Cursor, Claude Code, Copilot or OpenCode? `has import`
 copies them into `.has` so HAS can manage them. It is off by default. `init` and
 `sync` never run it.
 
@@ -13,17 +13,17 @@ node "$HAS" import --workspace "$PWD" --yes    # write the files
 
 Without `--yes`, HAS shows a preview. In a terminal it then asks `y/N`. Other
 options: `--dry-run` (never write), `--from <agent>` (`kiro`, `cursor`,
-`claude-code`, `copilot`, `agents`), `--json`, and `--global`.
+`claude-code`, `copilot`, `opencode`, `agents`), `--json`, and `--global`.
 
 ## What it reads
 
 | Source | Imported as |
 | --- | --- |
-| `.kiro/steering`, `.claude/rules`, `.cursor/rules`, `.github/instructions` | rules |
+| `.kiro/steering`, `.claude/rules`, `.cursor/rules`, `.github/instructions`, `.opencode/rules` | rules |
 | root `AGENTS.md` and `CLAUDE.md` | rules |
-| `.kiro/skills`, `.claude/skills`, `.github/skills` | skills, with their files |
+| `.kiro/skills`, `.claude/skills`, `.github/skills`, `.opencode/skills` | skills, with their files |
 
-`--global` reads `~/.kiro` and `~/.claude` and writes to `~/.has`.
+`--global` reads `~/.kiro`, `~/.claude` and `~/.config/opencode/skills`, and writes to `~/.has`.
 
 ## Safety
 

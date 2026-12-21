@@ -245,6 +245,44 @@ describe('CLI', () => {
   });
 });
 
+describe('CLI OpenCode sync', () => {
+  it('has doctor warns until an instructions entry covers the generated OpenCode rules', async () => {
+    const root = await makeTemporaryDirectory();
+    await writeRule(root);
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    type Doctor = { checks: Array<{ name: string; status: string; detail: string }> };
+    const doctor = async (): Promise<Doctor['checks'][number] | undefined> => {
+      await run(['doctor', '--workspace', root, '--json']);
+      return (JSON.parse(output.mock.calls.at(-1)?.[0] as string) as Doctor).checks
+        .find((check) => check.name === 'opencode instructions');
+    };
+
+    expect(await doctor()).toBeUndefined();
+    await run(['sync', '--workspace', root, '--agent', 'opencode', '--json']);
+    const warned = await doctor();
+    expect(warned?.status).toBe('WARN');
+    expect(warned?.detail).toContain('"instructions": [".opencode/rules/*.md"]');
+
+    await writeFile(path.join(root, 'opencode.json'), '{ "instructions": [".opencode/rules/*.md"] }');
+    expect((await doctor())?.status).toBe('PASS');
+  });
+
+  it('syncs to .opencode and lists opencode among supported agents', async () => {
+    const root = await makeTemporaryDirectory();
+    await writeRule(root);
+    await writeSkill(root);
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await run(['sync', '--workspace', root, '--agent', 'opencode', '--json']);
+    const report = JSON.parse(output.mock.calls.at(-1)?.[0] as string) as { applied: string[] };
+    expect(report.applied).toContain('.opencode/rules/rule-cli.md');
+    expect(report.applied).toContain('.opencode/skills/cli-skill/SKILL.md');
+
+    await expect(run(['sync', '--workspace', root, '--agent', 'nope']))
+      .rejects.toThrow(/Supported agents: .*opencode/);
+  });
+});
+
 describe('CLI import', () => {
   async function seeded(): Promise<string> {
     const root = await makeTemporaryDirectory();

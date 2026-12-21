@@ -6,6 +6,8 @@ import { createFileIfAbsent, encodeControlCharacters, isDirectory } from './core
 import { fileExists, listRules, listSkills, validateKnowledge } from './core/knowledge.js';
 import { loadConfigAt, loadWorkspace, resolveWorkspace, type Scope } from './core/workspace.js';
 import { adoptWorkspaceFile, syncWorkspace } from './sync/engine.js';
+import { checkOpenCodeInstructions } from './core/opencode-config.js';
+import { homedir } from 'node:os';
 import { createRule, createSkill, type ScaffoldResult } from './core/scaffold.js';
 import { importKnowledge, parseImportAgent, type ImportReport } from './core/import.js';
 import { listAdapters, parseAdapterId } from './adapters/registry.js';
@@ -212,7 +214,7 @@ export function createProgram(): Command {
     .command('sync')
     .description('Project canonical rules and skills to supported coding agents')
     .option('--workspace <path>', 'project root or explicit .has workspace path')
-    .option('--agent <id>', 'target one agent: copilot, claude-code, or kiro')
+    .option('--agent <id>', 'target one agent: copilot, claude-code, kiro, or opencode')
     .option('--dry-run', 'show planned changes without writing')
     .option('--check', 'check for drift without writing; exits non-zero when changes are needed')
     .option('--json', 'output machine-readable JSON')
@@ -261,7 +263,7 @@ export function createProgram(): Command {
     .description('Import existing agent rules and skills into .has (preview unless --yes)')
     .option('--global', 'import user-level agent files into ~/.has')
     .option('--workspace <path>', 'project root or explicit .has workspace path')
-    .option('--from <agent>', 'only import from: kiro, cursor, claude-code, copilot, or agents')
+    .option('--from <agent>', 'only import from: kiro, cursor, claude-code, copilot, opencode, or agents')
     .option('--dry-run', 'preview only; never write')
     .option('--yes', 'write the imported files without asking')
     .option('--json', 'output machine-readable JSON')
@@ -529,6 +531,12 @@ async function runDoctor(options: WorkspaceOptions): Promise<void> {
       status: ignored ? 'PASS' : 'FAIL',
       detail: ignored ? '.has/.local/ is ignored' : 'Add .has/.local/ to .gitignore with `has init`',
     });
+  }
+  if (roots.repositoryRoot) {
+    const opencode = await checkOpenCodeInstructions(roots.repositoryRoot, homedir());
+    if (opencode) {
+      checks.push({ name: 'opencode instructions', ...opencode });
+    }
   }
   checks.push({
     name: 'agent trust',

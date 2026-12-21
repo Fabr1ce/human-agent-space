@@ -70,6 +70,45 @@ Official references:
 - [Claude Code memory and project rules](https://code.claude.com/docs/en/memory)
 - [Claude Code skills](https://code.claude.com/docs/en/skills)
 
+## OpenCode
+
+**Verification:** Partial. Checked against the OpenCode documentation for skills,
+instructions, and configuration on 2026-12-20. This verifies documented file
+formats and discovery, not the presence or version of OpenCode on the user's
+machine, and not a tested OpenCode installation.
+
+**Capabilities:** path-scoped rules: no; native skills: yes.
+
+| Canonical content | Project output | Projection |
+|---|---|---|
+| Rule | `.opencode/rules/<rule-id>.md` | Plain Markdown with no frontmatter: a generated-source comment, the source description as a heading, then the rule body. OpenCode cannot scope rules by path, so a rule with `globs` is always loaded and carries the line "Intended for: <globs>. OpenCode cannot scope rules by path." |
+| Skill | `.opencode/skills/<name>/SKILL.md` | Native Agent Skills `name` and `description` are emitted; HAS-specific metadata is retained under the `metadata` map. Other regular files in the skill directory are copied byte-for-byte. |
+
+OpenCode does not load `.opencode/rules/` on its own. Add this line to your
+`opencode.json` (or `.opencode/opencode.json`, or the global
+`~/.config/opencode/opencode.json`) so it loads the generated rules:
+
+```json
+"instructions": [".opencode/rules/*.md"]
+```
+
+HAS never edits your OpenCode config. `has doctor` reads it and warns when no
+`instructions` entry loads a generated rule, and names the rules that are missed.
+Skills need no configuration.
+
+OpenCode also reads `.claude/skills` and `.agents/skills`, and it reads
+`AGENTS.md` (or `CLAUDE.md` when `AGENTS.md` is absent). It does not read
+`.claude/rules`, `.kiro/steering`, or `.github/instructions`. If you sync both
+Claude Code and OpenCode, OpenCode sees each skill twice. The two copies are
+byte-identical, and OpenCode gives `.opencode/skills` precedence over
+`.claude/skills`, so the duplicate is harmless.
+
+Official references:
+
+- [OpenCode skills](https://opencode.ai/docs/skills/)
+- [OpenCode instructions](https://opencode.ai/docs/rules/)
+- [OpenCode config](https://opencode.ai/docs/config/)
+
 <!-- HAS:END-ADAPTERS -->
 
 ## Sync safety and user workflow

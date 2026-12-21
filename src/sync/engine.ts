@@ -340,6 +340,7 @@ function isAdapterOutputPath(agent: AdapterId, filePath: string): boolean {
     copilot: /^\.github\/instructions\/rule-[A-Za-z0-9._-]+\.instructions\.md$/,
     'claude-code': /^\.claude\/rules\/rule-[A-Za-z0-9._-]+\.md$/,
     kiro: /^\.kiro\/steering\/rule-[A-Za-z0-9._-]+\.md$/,
+    opencode: /^\.opencode\/rules\/rule-[A-Za-z0-9._-]+\.md$/,
   };
   const rulePath = rulePaths[agent];
   if (rulePath.test(filePath)) {
@@ -350,6 +351,7 @@ function isAdapterOutputPath(agent: AdapterId, filePath: string): boolean {
     copilot: '.github/skills/',
     'claude-code': '.claude/skills/',
     kiro: '.kiro/skills/',
+    opencode: '.opencode/skills/',
   };
   const skillRoot = skillRoots[agent];
   if (!filePath.startsWith(skillRoot)) {

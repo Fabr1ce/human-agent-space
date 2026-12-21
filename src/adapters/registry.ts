@@ -1,6 +1,7 @@
 import { claudeCodeProjector } from './claude-code.js';
 import { copilotProjector } from './copilot.js';
 import { kiroProjector } from './kiro.js';
+import { opencodeProjector } from './opencode.js';
 import {
   adoptWorkspaceFile,
   applyWorkspaceSyncPlan,
@@ -14,6 +15,7 @@ const projectors: Record<AdapterId, AdapterProjector> = {
   copilot: copilotProjector,
   'claude-code': claudeCodeProjector,
   kiro: kiroProjector,
+  opencode: opencodeProjector,
 };
 
 function register(projector: AdapterProjector): AgentAdapter {
@@ -31,6 +33,7 @@ const adapters: Record<AdapterId, AgentAdapter> = {
   copilot: register(projectors.copilot),
   'claude-code': register(projectors['claude-code']),
   kiro: register(projectors.kiro),
+  opencode: register(projectors.opencode),
 };
 
 export function getAdapter(id: AdapterId): AgentAdapter {

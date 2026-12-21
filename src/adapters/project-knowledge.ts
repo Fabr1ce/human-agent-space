@@ -26,6 +26,9 @@ export async function projectKnowledge(
       sourceComment,
       `# ${rule.description}`,
       '',
+      ...(agent === 'opencode' && rule.globs.length
+        ? [`Intended for: ${rule.globs.join(', ')}. OpenCode cannot scope rules by path.`, '']
+        : []),
       parsed.content.trim(),
     ].filter(Boolean).join('\n');
     const frontmatter: Record<string, unknown> = {
@@ -44,7 +47,10 @@ export async function projectKnowledge(
       agent,
       path: projectRulePath(rule),
       source,
-      content: Buffer.from(renderMarkdown(body, frontmatter), 'utf8'),
+      content: Buffer.from(
+        agent === 'opencode' ? `${body.trimEnd()}\n` : renderMarkdown(body, frontmatter),
+        'utf8',
+      ),
     });
   }
 
@@ -98,6 +104,7 @@ function skillRootFor(agent: AdapterId, name: string): string {
     copilot: '.github',
     'claude-code': '.claude',
     kiro: '.kiro',
+    opencode: '.opencode',
   }[agent];
   return path.posix.join(root, 'skills', name);
 }
