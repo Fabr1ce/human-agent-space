@@ -93,7 +93,8 @@ OpenCode does not load `.opencode/rules/` on its own. Add this line to your
 ```
 
 HAS never edits your OpenCode config. `has doctor` reads it and warns when no
-`instructions` entry covers the generated rules. Skills need no configuration.
+`instructions` entry loads a generated rule, and names the rules that are missed.
+Skills need no configuration.
 
 OpenCode also reads `.claude/skills` and `.agents/skills`, and it reads
 `AGENTS.md` (or `CLAUDE.md` when `AGENTS.md` is absent). It does not read

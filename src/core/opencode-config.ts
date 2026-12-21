@@ -104,6 +104,7 @@ export async function checkOpenCodeInstructions(
     })),
   ];
   const problems: string[] = [];
+  const entries: Array<{ label: string; entry: string }> = [];
   for (const { file, label } of candidates) {
     let raw: string;
     try {
@@ -111,24 +112,37 @@ export async function checkOpenCodeInstructions(
     } catch {
       continue;
     }
-    let instructions: string[];
     try {
-      instructions = readInstructions(parseJsonc(raw));
+      for (const entry of readInstructions(parseJsonc(raw))) {
+        entries.push({ label, entry });
+      }
     } catch (error) {
       logEvent('doctor.opencode.config_invalid', { config: label });
       problems.push(`Could not parse ${label}: ${error instanceof Error ? error.message : String(error)}.`);
-      continue;
     }
-    if (instructions.some((entry) => covers(entry, rules, repositoryRoot))) {
-      return { status: 'PASS', detail: `${label} loads ${rulesDirectory}/*.md` };
-    }
+  }
+
+  // OpenCode merges every config's `instructions`, so every generated rule must
+  // be loaded by some entry across all of them.
+  const uncovered = rules.filter(
+    (rule) => !entries.some(({ entry }) => covers(entry, rule, repositoryRoot)),
+  );
+  if (!uncovered.length) {
+    const labels = [
+      ...new Set(
+        entries
+          .filter(({ entry }) => rules.some((rule) => covers(entry, rule, repositoryRoot)))
+          .map(({ label }) => label),
+      ),
+    ];
+    return { status: 'PASS', detail: `${labels.join(', ')} load ${rulesDirectory}/*.md` };
   }
 
   return {
     status: 'WARN',
     detail: [
       ...problems,
-      `No OpenCode instructions entry loads the generated rules in ${rulesDirectory}.`,
+      `No OpenCode instructions entry loads ${uncovered.join(', ')}.`,
       `Add ${instructionsLine} to opencode.json (HAS does not edit it).`,
     ].join(' '),
   };
@@ -150,13 +164,15 @@ function readInstructions(config: unknown): string[] {
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
 }
 
-function covers(entry: string, rules: string[], repositoryRoot: string): boolean {
+function covers(entry: string, rule: string, repositoryRoot: string): boolean {
   if (/^https?:\/\//i.test(entry) || entry.startsWith('~/')) {
     return false;
   }
   const absolute = path.isAbsolute(entry);
   const pattern = absolute ? entry.split(path.sep).join('/') : entry.replace(/^\.\//, '');
-  return rules.some((rule) =>
-    minimatch(absolute ? path.posix.join(repositoryRoot.split(path.sep).join('/'), rule) : rule, pattern, { dot: true }),
+  return minimatch(
+    absolute ? path.posix.join(repositoryRoot.split(path.sep).join('/'), rule) : rule,
+    pattern,
+    { dot: true },
   );
 }
