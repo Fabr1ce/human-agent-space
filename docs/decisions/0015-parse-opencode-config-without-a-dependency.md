@@ -19,7 +19,8 @@ dependency. Glob matching uses `minimatch`, which HAS already depends on.
 
 The doctor reads only the `instructions` field, from the project
 `opencode.json(c)`, the project `.opencode/opencode.json(c)` and the global
-`~/.config/opencode/opencode.json(c)`. It skips URL and `~/` entries. It does
+`~/.config/opencode/opencode.json(c)`, combining their entries as OpenCode does,
+and warns about every generated rule that no entry loads. It skips URL and `~/` entries. It does
 not read `permissions` or any other field, because HAS does not write that
 config.
 

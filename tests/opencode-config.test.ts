@@ -92,6 +92,53 @@ describe('checkOpenCodeInstructions', () => {
     expect((await checkOpenCodeInstructions(repo, home))?.status).toBe('PASS');
   });
 
+  describe('with several generated rules', () => {
+    async function twoRules(): Promise<{ repo: string; home: string }> {
+      const sandbox = await makeRepository();
+      await writeFile(path.join(sandbox.repo, '.opencode', 'rules', 'rule-extra.md'), 'Extra.\n');
+      return sandbox;
+    }
+
+    it('warns and names the rules that no instructions entry loads', async () => {
+      const { repo, home } = await twoRules();
+      await writeFile(
+        path.join(repo, 'opencode.json'),
+        JSON.stringify({ instructions: ['.opencode/rules/rule-style.md'] }),
+      );
+      const result = await checkOpenCodeInstructions(repo, home);
+
+      expect(result?.status).toBe('WARN');
+      expect(result?.detail).toContain('.opencode/rules/rule-extra.md');
+      expect(result?.detail).not.toContain('.opencode/rules/rule-style.md');
+      expect(result?.detail).toContain(line);
+    });
+
+    it('passes when several entries together load every rule', async () => {
+      const { repo, home } = await twoRules();
+      await writeFile(
+        path.join(repo, 'opencode.json'),
+        JSON.stringify({ instructions: ['.opencode/rules/rule-style.md', '.opencode/rules/rule-extra.md'] }),
+      );
+      expect((await checkOpenCodeInstructions(repo, home))?.status).toBe('PASS');
+    });
+
+    it('combines the project and global configs, as OpenCode merges them', async () => {
+      const { repo, home } = await twoRules();
+      await writeFile(path.join(repo, 'opencode.json'), JSON.stringify({ instructions: ['.opencode/rules/rule-style.md'] }));
+      const globalDirectory = path.join(home, '.config', 'opencode');
+      await mkdir(globalDirectory, { recursive: true });
+      await writeFile(
+        path.join(globalDirectory, 'opencode.json'),
+        JSON.stringify({ instructions: ['.opencode/rules/rule-extra.md'] }),
+      );
+      const result = await checkOpenCodeInstructions(repo, home);
+
+      expect(result?.status).toBe('PASS');
+      expect(result?.detail).toContain('opencode.json');
+      expect(result?.detail).toContain('~/.config/opencode/opencode.json');
+    });
+  });
+
   it('ignores URLs, home paths, unrelated globs, and non-string entries', async () => {
     const { repo, home } = await makeRepository();
     await writeFile(
