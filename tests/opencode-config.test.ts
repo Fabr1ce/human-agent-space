@@ -167,6 +167,19 @@ describe('checkOpenCodeInstructions', () => {
     expect(result?.detail).toContain(line);
   });
 
+  it('warns about an unparseable config even when another config loads every rule', async () => {
+    const { repo, home } = await makeRepository();
+    await writeFile(path.join(repo, 'opencode.json'), '{ not json');
+    const globalDirectory = path.join(home, '.config', 'opencode');
+    await mkdir(globalDirectory, { recursive: true });
+    await writeFile(path.join(globalDirectory, 'opencode.json'), '{ "instructions": [".opencode/rules/*.md"] }');
+    const result = await checkOpenCodeInstructions(repo, home);
+
+    expect(result?.status).toBe('WARN');
+    expect(result?.detail).toContain('Could not parse opencode.json');
+    expect(result?.detail).toContain('~/.config/opencode/opencode.json load .opencode/rules/*.md');
+  });
+
   it('does not inspect the permissions setting', async () => {
     const { repo, home } = await makeRepository();
     await writeFile(

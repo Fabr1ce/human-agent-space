@@ -135,7 +135,11 @@ export async function checkOpenCodeInstructions(
           .map(({ label }) => label),
       ),
     ];
-    return { status: 'PASS', detail: `${labels.join(', ')} load ${rulesDirectory}/*.md` };
+    const loaded = `${labels.join(', ')} load ${rulesDirectory}/*.md`;
+    // A config that OpenCode may reject is worth a warning even when the rules load elsewhere.
+    return problems.length
+      ? { status: 'WARN', detail: [...problems, `${loaded}.`].join(' ') }
+      : { status: 'PASS', detail: loaded };
   }
 
   return {
