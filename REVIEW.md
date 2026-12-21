@@ -47,7 +47,8 @@ either a stored login or a `KIRO_API_KEY`.
   ```
 
 - **On every pull request.** `.github/workflows/review.yml` runs the same
-  script for branches in this repository and posts the review as a comment. It
+  script for branches in this repository, except Dependabot's (it has no access
+  to the secret), and posts the review as a comment. It
   needs the `KIRO_API_KEY` secret and is advisory: a FAIL fails the job, but the
   check is not required to merge.
 

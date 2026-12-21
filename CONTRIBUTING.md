@@ -37,8 +37,8 @@ once with `HAS_REVIEW_SKIP=1 git commit`. See [REVIEW.md](REVIEW.md).
 - Do not include credentials, private user data, or generated build artifacts.
 
 Pull requests run the same build, unit-test, and coverage checks in GitHub
-Actions. Pull requests from branches in this repository also get an automated
-review comment from the same reviewer agent. It is advisory, and a person still
+Actions. Pull requests from branches in this repository, other than Dependabot's, also
+get an automated review comment from the same reviewer agent. It is advisory, and a person still
 reviews the change.
 
 ## Dependency updates
