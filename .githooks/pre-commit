@@ -11,11 +11,10 @@
 root=$(git rev-parse --show-toplevel) || exit 0
 cd "$root" || exit 0
 
-# package-lock.json is generated and too large to review usefully.
-git diff --cached --quiet -- . ':(exclude)package-lock.json' && exit 0
+git diff --cached --quiet && exit 0
 
 mkdir -p .review
-git diff --cached -- . ':(exclude)package-lock.json' >.review/staged.diff
+git diff --cached >.review/staged.diff
 echo 'Reviewing staged changes with the reviewer agent (HAS_REVIEW_SKIP=1 skips)...' >&2
 
 sh scripts/review.sh .review/staged.diff .review/last-review.md

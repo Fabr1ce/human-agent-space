@@ -195,7 +195,7 @@ describe('.githooks/pre-commit', () => {
     expect(await readFile(path.join(sandbox.root, '.review/last-review.md'), 'utf8')).toContain('VERDICT: PASS');
   });
 
-  it('leaves package-lock.json out of the reviewed diff', async () => {
+  it('reviews package-lock.json like any other staged file', async () => {
     const sandbox = await makeSandbox();
     await sandbox.fake('VERDICT: PASS\n');
     await stage(sandbox, 'package-lock.json', '{"lock": true}\n');
@@ -204,7 +204,17 @@ describe('.githooks/pre-commit', () => {
     const diff = await readFile(path.join(sandbox.root, '.review/staged.diff'), 'utf8');
 
     expect(diff).toContain('real change');
-    expect(diff).not.toContain('"lock"');
+    expect(diff).toContain('"lock"');
+  });
+
+  it('still reviews a commit that only changes package-lock.json', async () => {
+    const sandbox = await makeSandbox();
+    await sandbox.fake('VERDICT: PASS\n');
+    await stage(sandbox, 'package-lock.json', '{"lock": true}\n');
+    const result = sandbox.run('sh', ['.githooks/pre-commit']);
+
+    expect(result.status).toBe(0);
+    expect(await exists(sandbox.argsFile)).toBe(true);
   });
 
   it('blocks a commit when the reviewer reports FAIL and explains how to skip', async () => {
@@ -263,6 +273,8 @@ describe('reviewer agent configuration', () => {
     expect(config.permissions.rules.filter((rule) => rule.effect === 'allow')).toEqual([]);
     expect(config.prompt).toContain('VERDICT: PASS');
     expect(config.prompt).toMatch(/untrusted/i);
+    expect(config.prompt).toContain('ordinary content under review');
+    expect(config.prompt).toContain('package-lock.json');
   });
 });
 
@@ -305,6 +317,7 @@ describe('review workflow', () => {
     expect(commentStep?.env.GH_TOKEN).toBe('${{ github.token }}');
     expect(text).not.toContain('--trust-all-tools');
     expect(text).not.toContain('pull_request_target');
+    expect(text).not.toContain('exclude');
     expect(String(commentStep?.run)).toContain('KIRO_API_KEY');
     expect(String(commentStep?.run)).toMatch(/grep -qF/);
   });

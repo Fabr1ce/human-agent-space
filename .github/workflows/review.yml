@@ -55,11 +55,11 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           mkdir -p .review
-          git diff "$BASE_SHA...$HEAD_SHA" -- . ':(exclude)package-lock.json' > .review/review.diff
+          git diff "$BASE_SHA...$HEAD_SHA" > .review/review.diff
           if [ -s .review/review.diff ]; then
             echo "reviewable=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::Nothing to review once package-lock.json is excluded."
+            echo "::notice::The pull request has no changes to review."
             echo "reviewable=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Run the reviewer agent

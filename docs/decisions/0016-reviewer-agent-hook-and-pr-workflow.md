@@ -49,6 +49,16 @@ free text. Reviews were skipped or not recorded.
   workflow. The job has a read-only token apart from `pull-requests: write`,
   and the only secret is the Kiro key. Pin or checksum the installer if Kiro
   publishes a way to do so.
+- The workflow runs the pull request's own review script, agent file and
+  workflow file with the key in the environment. A same-repository author can
+  change them to leak the key, for instance in an encoded form that the
+  plain-text check before posting will not catch. This is no wider than what
+  write access already allows, because that author can edit any workflow. Fork
+  pull requests never run it. Limit write access, give the key a spending
+  limit, and rotate it. Running the reviewer from the base branch would not
+  help, because the workflow file also comes from the pull request.
+- `package-lock.json` is reviewed like any other file. The agent checks it for
+  supply-chain signals with `grep_search` instead of reading it line by line.
 - A hook in a contributor's checkout can be bypassed with `--no-verify`. The PR
   workflow is the backstop.
 - Because the key is a repository secret, the workflow skips with a notice when

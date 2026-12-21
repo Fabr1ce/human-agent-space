@@ -60,6 +60,12 @@ read-only tools and, in CI, no GitHub token. A diff can still try to steer it,
 so the agent is told to treat the diff as untrusted data, and a person reads
 the findings.
 
+Known limit: the CI job runs the pull request's own `scripts/review.sh`, agent
+file and workflow with `KIRO_API_KEY` available. Anyone who can push a branch to
+this repository can change those files to expose the key, which is the same
+trust that lets them edit any workflow. Keep write access small, use a key with
+a spending limit, and rotate it.
+
 ## Reviewer checklist
 
 Check the diff for:
