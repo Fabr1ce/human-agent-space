@@ -32,7 +32,12 @@ free text. Reviews were skipped or not recorded.
   step gets only `KIRO_API_KEY`, and a later step posts the comment with the
   repository token. That step refuses to post text that contains the API key.
   The only action used is `actions/checkout`, pinned to a full commit SHA.
-  Kiro CLI is installed with its official install script.
+  Kiro CLI is not installed with the `curl | bash` script. The workflow
+  downloads a pinned release zip (version 3.13.0) and checks it against a
+  SHA-256 digest committed in the workflow, so a changed download fails the job
+  before anything runs with the API key. The digest comes from Kiro's published
+  release index, so it proves the download did not change, not that Kiro's
+  host was honest when it was copied. Update the version and digest by hand.
 - The workflow is advisory. It is not a required check.
 
 ## Consequences
@@ -45,10 +50,8 @@ free text. Reviews were skipped or not recorded.
   mitigations (read-only tools, a deny list for secrets paths, no GitHub token,
   and the key check before posting) lower the risk. They are not a security
   boundary, and a person still reads the findings.
-- The install script is not pinned, so a compromised download could run in the
-  workflow. The job has a read-only token apart from `pull-requests: write`,
-  and the only secret is the Kiro key. Pin or checksum the installer if Kiro
-  publishes a way to do so.
+- The Kiro CLI version is pinned, so it will fall behind. Bump the version and
+  digest when a newer release is needed.
 - The workflow runs the pull request's own review script, agent file and
   workflow file with the key in the environment. A same-repository author can
   change them to leak the key, for instance in an encoded form that the

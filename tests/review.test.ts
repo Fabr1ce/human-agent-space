@@ -304,6 +304,22 @@ describe('review workflow', () => {
     }
   });
 
+  it('installs a pinned Kiro CLI release and verifies its checksum before running it', async () => {
+    const { text, parsed } = await workflow();
+    const steps = parsed.jobs.review.steps as Array<Record<string, any>>;
+    const install = steps.find((step) => step.name === 'Install Kiro CLI');
+
+    expect(install?.env.KIRO_CLI_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(install?.env.KIRO_CLI_SHA256).toMatch(/^[0-9a-f]{64}$/);
+    expect(String(install?.run)).toContain('sha256sum --check --strict');
+    expect(String(install?.run)).toContain('${KIRO_CLI_VERSION}');
+    expect(text).not.toMatch(/\|\s*(ba)?sh\b/);
+    expect(text).not.toContain('cli.kiro.dev/install');
+    const verify = String(install?.run).indexOf('sha256sum');
+    expect(verify).toBeGreaterThan(String(install?.run).indexOf('curl'));
+    expect(verify).toBeLessThan(String(install?.run).indexOf('unzip'));
+  });
+
   it('keeps credentials and write access away from the reviewer', async () => {
     const { text, parsed } = await workflow();
     const steps = parsed.jobs.review.steps as Array<Record<string, any>>;

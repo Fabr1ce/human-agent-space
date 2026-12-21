@@ -42,11 +42,23 @@ jobs:
           else
             echo "present=true" >> "$GITHUB_OUTPUT"
           fi
+      # A pinned release, checked against a digest committed here, so a changed
+      # download fails the job before anything runs with the API key. To update,
+      # copy the version and the linux x86_64 zip sha256 from
+      # https://prod.download.cli.kiro.dev/stable/index.json
       - name: Install Kiro CLI
         if: steps.key.outputs.present == 'true'
+        env:
+          KIRO_CLI_VERSION: "3.13.0"
+          KIRO_CLI_SHA256: 19440f0d36c9812a8707687c57f35bce4568d2d4cec5ef7d2e078c89f8b77cd4
         run: |
-          curl -fsSL https://cli.kiro.dev/install | bash
+          archive="$RUNNER_TEMP/kirocli.zip"
+          curl -fsSL -o "$archive" "https://prod.download.cli.kiro.dev/stable/${KIRO_CLI_VERSION}/kirocli-x86_64-linux.zip"
+          echo "$KIRO_CLI_SHA256  $archive" | sha256sum --check --strict -
+          unzip -q "$archive" -d "$RUNNER_TEMP/kirocli"
+          install -D -m 0755 "$RUNNER_TEMP/kirocli/kirocli/bin/kiro-cli" "$HOME/.local/bin/kiro-cli"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/kiro-cli" --version
       - name: Write the pull request diff
         id: diff
         if: steps.key.outputs.present == 'true'
