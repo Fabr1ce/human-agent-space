@@ -1,0 +1,32 @@
+#!/bin/sh
+# Pre-commit hook: the read-only reviewer agent looks at the staged changes.
+# Install with `npm run hooks:install`. See REVIEW.md.
+#
+#   FAIL     blocks the commit
+#   BLOCKED  (reviewer could not run) warns and lets the commit through
+#
+# Skip once with: HAS_REVIEW_SKIP=1 git commit ...
+[ "${HAS_REVIEW_SKIP:-}" = "1" ] && exit 0
+
+root=$(git rev-parse --show-toplevel) || exit 0
+cd "$root" || exit 0
+
+git diff --cached --quiet && exit 0
+
+mkdir -p .review
+git diff --cached >.review/staged.diff
+echo 'Reviewing staged changes with the reviewer agent (HAS_REVIEW_SKIP=1 skips)...' >&2
+
+sh scripts/review.sh .review/staged.diff .review/last-review.md
+case $? in
+  0) exit 0 ;;
+  1)
+    echo 'Commit blocked: the reviewer reported FAIL (see .review/last-review.md).' >&2
+    echo 'Fix the findings, or commit anyway with: HAS_REVIEW_SKIP=1 git commit' >&2
+    exit 1
+    ;;
+  *)
+    echo 'Review BLOCKED: committing anyway. A human must review this change (REVIEW.md).' >&2
+    exit 0
+    ;;
+esac

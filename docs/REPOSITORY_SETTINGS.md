@@ -20,6 +20,18 @@ below.
 - Keep the bypass actor list empty for routine changes. Add a bypass only for a
   documented recovery need.
 
+## Automated review
+
+- Add a `KIRO_API_KEY` Actions secret (a Kiro API key) so `.github/workflows/review.yml`
+  can run the reviewer agent. Without it the workflow skips the review and
+  reports a notice. Use a key with a spending limit, rotate it regularly, and
+  revoke unused keys. Anyone who can push a branch here can make the workflow
+  expose the key, so keep write access small.
+- Do not add the `review` check to the required checks while it depends on a
+  third-party model service; it is advisory.
+- Keep the workflow on `pull_request`, never `pull_request_target`, and keep it
+  limited to branches in this repository.
+
 ## Repository security
 
 - Keep the default `GITHUB_TOKEN` permission read-only and disallow workflows

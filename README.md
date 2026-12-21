@@ -63,21 +63,22 @@ npm ci
 npm run build
 ```
 
-Keep the checkout wherever convenient. To use its built CLI, set `HAS` to the
-built entry point, then change to the **root of the project you want HAS to
-configure**:
+Keep the checkout wherever convenient. Link it so the `has` command is on your
+`PATH`, then change to the **root of the project you want HAS to configure**:
 
 ```sh
-HAS="$HOME/src/human-agent-space/dist/bin/has.js"
+npm link                        # run once, from the HAS checkout
 cd /path/to/your/project
-node "$HAS" init --workspace "$PWD"
-node "$HAS" status --workspace "$PWD"
+has init --workspace "$PWD"
+has status --workspace "$PWD"
 ```
+
+After you rebuild (`npm run build`), `has` runs the new build. Remove the link
+with `npm unlink --global human-agent-space`.
 
 `init` creates `<project>/.has/` in the selected project; it does not initialize
 the HAS source checkout. Add `--global` to `init` to create personal guidance
-under `~/.has/` instead. The commands below use `$HAS`; set it again if you
-open a new terminal.
+under `~/.has/` instead.
 
 ## Add guidance and sync it
 
@@ -90,8 +91,8 @@ executes skill scripts.
 To start from a valid template instead of writing frontmatter by hand:
 
 ```sh
-node "$HAS" rules new versions --description "Prefer the latest package versions" --workspace "$PWD"
-node "$HAS" skills new release-notes --description "Write release notes" --workspace "$PWD"
+has rules new versions --description "Prefer the latest package versions" --workspace "$PWD"
+has skills new release-notes --description "Write release notes" --workspace "$PWD"
 ```
 
 Add `--glob <pattern>` to limit a rule to some files, `--global` to write to
@@ -99,22 +100,21 @@ Add `--glob <pattern>` to limit a rule to some files, `--global` to write to
 an existing file. Then edit the body of the new file.
 
 ```sh
-HAS="$HOME/src/human-agent-space/dist/bin/has.js"
-node "$HAS" rules list --workspace "$PWD"
-node "$HAS" skills list --workspace "$PWD"
-node "$HAS" sync --dry-run --workspace "$PWD"
-node "$HAS" sync --workspace "$PWD"
+has rules list --workspace "$PWD"
+has skills list --workspace "$PWD"
+has sync --dry-run --workspace "$PWD"
+has sync --workspace "$PWD"
 ```
 
 Review the dry-run plan, then sync to generate project files for the supported
 coding agents. Use `--agent kiro` to target Kiro alone (or `copilot`,
 `claude-code`, `opencode`).
-`node "$HAS" sync --check --workspace "$PWD"` checks whether generated files
+`has sync --check --workspace "$PWD"` checks whether generated files
 have drifted.
 If any target conflicts with a hand-written or edited file, HAS preserves it
 and applies **none** of that sync plan. Resolve conflicts, then rerun sync.
 Before adopting a file, copy any edits you want to keep into the canonical
-`.has/rules/` or `.has/skills/` source: `node "$HAS" adopt <path>` replaces
+`.has/rules/` or `.has/skills/` source: `has adopt <path>` replaces
 only that target, saves a local backup, and does not merge its edits back into
 HAS. Add `--workspace "$PWD"` to the command when running it outside the
 project root.
@@ -131,7 +131,7 @@ and `has doctor` warns if the line is missing.
 ## Import existing agent files
 
 Already have Kiro, Cursor, Claude Code, Copilot or OpenCode rules and skills? Preview them
-with `node "$HAS" import --workspace "$PWD"` and add `--yes` to copy them into
+with `has import --workspace "$PWD"` and add `--yes` to copy them into
 `.has`. Import is opt-in, never overwrites, and never changes your source files.
 See [`docs/IMPORT.md`](docs/IMPORT.md).
 
@@ -153,6 +153,19 @@ npm run test:coverage
 ```
 
 The coverage command enforces at least 85% line coverage.
+
+Every change is reviewed by a read-only Kiro agent. Turn on the pre-commit
+review once per checkout (needs [Kiro CLI](https://kiro.dev/docs/getting-started/installation/)
+and a `KIRO_API_KEY`), and run it by hand when you like:
+
+```sh
+npm run hooks:install   # review staged changes on every commit
+npm run review          # review the staged changes now
+HAS_REVIEW_SKIP=1 git commit -m "..."   # skip it once
+```
+
+A `FAIL` finding blocks the commit. Pull requests from this repository get the
+same review as a comment. See [`REVIEW.md`](REVIEW.md).
 
 ## Community and security
 

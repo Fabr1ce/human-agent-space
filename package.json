@@ -29,6 +29,8 @@
     "build": "tsc -p tsconfig.json",
     "smoke": "node scripts/smoke.mjs",
     "site:build": "npm run build && node scripts/build-site.mjs",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "review": "sh .githooks/pre-commit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest"
