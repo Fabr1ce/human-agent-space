@@ -11,7 +11,7 @@ updates, and focused code changes are welcome.
 
 ## Development setup
 
-Use Node.js 22 or newer and npm:
+Use Node.js 22.12 or newer and npm:
 
 ```sh
 npm ci

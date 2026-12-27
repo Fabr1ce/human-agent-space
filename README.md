@@ -29,7 +29,7 @@ flowchart LR
 
 ## Install HAS
 
-Install the published npm package globally (requires Node.js 22 or newer):
+Install the published npm package globally (requires Node.js 22.12 or newer):
 
 ```sh
 npm install --global human-agent-space
@@ -52,7 +52,7 @@ Human-Agent Space.
 ## Install HAS from source
 
 Build the CLI locally when you want to change HAS itself, or to try
-unpublished changes before they are released. Requires Git and Node.js 22 or
+unpublished changes before they are released. Requires Git and Node.js 22.12 or
 newer.
 
 ```sh
